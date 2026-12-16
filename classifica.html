@@ -22,7 +22,10 @@
     padding: calc(32px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(48px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
     display: flex; flex-direction: column; gap: 28px;
   }
-  header { display: flex; flex-direction: column; gap: 6px; }
+  header { display: flex; flex-direction: column; gap: 6px; position: relative; }
+  header h1 { padding-right: 52px; }
+  .flag { position: absolute; top: 0; right: 0; appearance: none; font: inherit; font-size: 1.5rem; line-height: 1; cursor: pointer; background: transparent; border: 1.5px solid var(--ground-3); border-radius: 8px; padding: 6px 8px; }
+  .flag:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
   .kicker { margin: 0; font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color: var(--soft); font-weight: 600; }
   h1 { font-family: var(--display); font-weight: 700; font-size: clamp(2rem, 8vw, 3.2rem); line-height: 1.05; margin: 0; }
   h1 em { font-weight: 500; color: var(--gold); }
@@ -66,8 +69,9 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <div class="page">
   <header>
-    <p class="kicker">Il Quizzone di Natale</p>
-    <h1>La <em>classifica</em></h1>
+    <button class="flag" id="flag" type="button"></button>
+    <p class="kicker" id="kicker">Il Quizzone di Natale</p>
+    <h1 id="title">La <em>classifica</em></h1>
     <p class="stats" id="stats"></p>
   </header>
   <div class="podium" id="podium" hidden></div>
@@ -82,31 +86,79 @@
   var CFG = window.QUIZZONE || {};
   var URL_ = String(CFG.sheetUrl || '');
   var TOTAL = 10, EVERY = 15000;
-  var VERDICTS = [[10, "Babbo Natale in persona"], [7, "Renna di prima fila"], [4, "Elfo apprendista"], [0, "Grinch in via di guarigione"]];
-  function title(s) { for (var k = 0; k < VERDICTS.length; k++) if (s >= VERDICTS[k][0]) return VERDICTS[k][1]; return ''; }
+  /* Italian (it) or Norwegian (no): the same choice the quiz saved on this phone, switched with the flag. */
+  var TEXT = {
+    it: { html: 'it', locale: 'it-IT', kicker: 'Il Quizzone di Natale', title: 'La <em>classifica</em>', tab: 'Classifica · Il Quizzone di Natale',
+      verdicts: [[10, 'Babbo Natale in persona'], [7, 'Renna di prima fila'], [4, 'Elfo apprendista'], [0, 'Grinch in via di guarigione']],
+      players: 'Giocatori', avg: 'Media', perfect: 'Dieci su dieci', noName: 'Senza nome',
+      loading: 'Carico la classifica…', empty: 'Ancora nessun risultato. Il primo elfo è in viaggio.',
+      noSheet: 'Manca l’indirizzo del foglio in config.js.', updated: 'Aggiornata alle ', auto: ' · si aggiorna da sola',
+      offline: 'Non riesco a raggiungere il foglio. Riprovo tra poco.', flag: '🇳🇴', flagLabel: 'Bytt til norsk' },
+    no: { html: 'nb', locale: 'nb-NO', kicker: 'Den store julequizen', title: 'Resultat<em>listen</em>', tab: 'Resultatliste · Den store julequizen',
+      verdicts: [[10, 'Julenissen selv'], [7, 'Reinsdyr på første rad'], [4, 'Hjelpenisse i lære'], [0, 'Grinchen på bedringens vei']],
+      players: 'Spillere', avg: 'Snitt', perfect: 'Ti av ti', noName: 'Uten navn',
+      loading: 'Henter resultatlisten …', empty: 'Ingen resultater ennå. Den første hjelpenissen er på vei.',
+      noSheet: 'Adressen til regnearket mangler i config.js.', updated: 'Oppdatert ', auto: ' · oppdateres av seg selv',
+      offline: 'Får ikke kontakt med regnearket. Prøver igjen snart.', flag: '🇮🇹', flagLabel: 'Passa all’italiano' }
+  };
+  var LANG_KEY = 'quizzone-lingua';
+  var lang = (function () {
+    var v = '';
+    try { v = localStorage.getItem(LANG_KEY) || ''; } catch (e) {}
+    if (v === 'it' || v === 'no') return v;
+    return /^(nb|nn|no)\b/i.test(navigator.language || '') ? 'no' : 'it';
+  })();
+  function T() { return TEXT[lang]; }
+  function title(s) { var V = T().verdicts; for (var k = 0; k < V.length; k++) if (s >= V[k][0]) return V[k][1]; return ''; }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   var STAR = '<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><polygon fill="#EBCB7C" points="12,1 14.6,8.6 22.5,9 16.2,13.9 18.5,21.6 12,17.1 5.5,21.6 7.8,13.9 1.5,9 9.4,8.6"/></svg>';
 
   var podium = document.getElementById('podium'), rank = document.getElementById('rank');
   var msg = document.getElementById('msg'), note = document.getElementById('note'), stats = document.getElementById('stats');
-  var seen = null;
+  var seen = null, lastRows = null, lastTime = null, state = 'loading';
+  var flag = document.getElementById('flag');
+
+  // Every fixed word on the page, in the current language; the rows are redrawn from the last data.
+  // repaint: redraw the rows too (after a language switch; a fresh load has just drawn them).
+  function words(repaint) {
+    var t = T();
+    document.documentElement.lang = t.html;
+    document.title = t.tab;
+    document.getElementById('kicker').textContent = t.kicker;
+    document.getElementById('title').innerHTML = t.title;
+    flag.textContent = t.flag;
+    flag.setAttribute('aria-label', t.flagLabel);
+    flag.title = t.flagLabel;
+    if (lastRows) { if (repaint) paint(lastRows, true); }
+    else msg.textContent = state === 'nosheet' ? t.noSheet : t.loading;
+    if (state === 'offline') note.textContent = t.offline;
+    else if (lastTime) note.textContent = t.updated + lastTime.toLocaleTimeString(t.locale, { hour: '2-digit', minute: '2-digit' }) + t.auto;
+  }
+  flag.addEventListener('click', function () {
+    lang = lang === 'it' ? 'no' : 'it';
+    try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+    words(true);
+  });
 
   function key(r) { return r.name + '|' + r.score; }
 
-  function paint(rows) {
-    rows = rows.map(function (r) { return { name: String(r.name || 'Senza nome').slice(0, 40), score: Math.max(0, Math.min(TOTAL, Number(r.score) || 0)) }; });
+  // again: the same rows redrawn in the other language, so nothing glows as new.
+  function paint(raw, again) {
+    lastRows = raw;
+    var t = T();
+    var rows = raw.map(function (r) { return { name: String(r.name || t.noName).slice(0, 40), score: Math.max(0, Math.min(TOTAL, Number(r.score) || 0)) }; });
     var fresh = {};
-    if (seen) rows.forEach(function (r) { if (!seen[key(r)]) fresh[key(r)] = 1; });
+    if (seen && !again) rows.forEach(function (r) { if (!seen[key(r)]) fresh[key(r)] = 1; });
     seen = {}; rows.forEach(function (r) { seen[key(r)] = 1; });
 
     stats.textContent = '';
     if (rows.length) {
       var avg = rows.reduce(function (a, r) { return a + r.score; }, 0) / rows.length;
-      [['Giocatori', rows.length], ['Media', avg.toFixed(1).replace('.', ',') + '/' + TOTAL], ['Dieci su dieci', rows.filter(function (r) { return r.score === TOTAL; }).length]]
+      [[t.players, rows.length], [t.avg, avg.toFixed(1).replace('.', ',') + '/' + TOTAL], [t.perfect, rows.filter(function (r) { return r.score === TOTAL; }).length]]
         .forEach(function (p) { var s = el('span', null, p[0] + ' '); s.appendChild(el('b', null, String(p[1]))); stats.appendChild(s); });
     }
 
-    if (!rows.length) { podium.hidden = true; rank.hidden = true; msg.hidden = false; msg.textContent = 'Ancora nessun risultato. Il primo elfo è in viaggio.'; return; }
+    if (!rows.length) { podium.hidden = true; rank.hidden = true; msg.hidden = false; msg.textContent = t.empty; return; }
     msg.hidden = true;
 
     // Podium: second, first, third, so the winner stands in the middle.
@@ -145,17 +197,18 @@
   }
 
   async function load() {
-    if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(URL_)) { msg.textContent = 'Manca l’indirizzo del foglio in config.js.'; return; }
+    if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(URL_)) { state = 'nosheet'; words(); return; }
     try {
       var r = await fetch(URL_, { cache: 'no-store' });
       var x = await r.json();
       paint(Array.isArray(x.rows) ? x.rows : []);
-      var t = new Date();
-      note.textContent = 'Aggiornata alle ' + t.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) + ' · si aggiorna da sola';
+      state = 'ok'; lastTime = new Date();
     } catch (e) {
-      note.textContent = 'Non riesco a raggiungere il foglio. Riprovo tra poco.';
+      state = 'offline';
     }
+    words();
   }
+  words();
   load();
   setInterval(function () { if (!document.hidden) load(); }, EVERY);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });

@@ -41,7 +41,10 @@
     padding-right: max(16px, env(safe-area-inset-right, 0px));
     display: flex; flex-direction: column; gap: 24px;
   }
-  header { display: flex; flex-direction: column; gap: 18px; }
+  header { display: flex; flex-direction: column; gap: 18px; position: relative; }
+  header h1 { padding-right: 52px; }
+  .flag { position: absolute; top: 0; right: 0; appearance: none; font: inherit; font-size: 1.5rem; line-height: 1; cursor: pointer; background: transparent; border: 1.5px solid var(--ground-3); border-radius: 8px; padding: 6px 8px; }
+  .flag:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
   h1 { font-family: var(--display); font-weight: 700; font-size: clamp(1.7rem, 7vw, 2.4rem); line-height: 1.05; margin: 0; text-wrap: balance; }
   h1 em { font-weight: 500; color: var(--gold); }
 
@@ -129,6 +132,8 @@
   .fact b { color: var(--gold); font-weight: 600; }
   .btn { appearance: none; font: inherit; font-weight: 600; cursor: pointer; color: #1B1608; background: var(--gold); border: 0; border-radius: 6px; padding: 12px 22px; text-decoration: none; display: inline-block; }
   .btn:disabled { opacity: .6; cursor: default; }
+  .langs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .langs .ghost[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
   .ghost { appearance: none; font: inherit; font-size: 0.9rem; font-weight: 500; cursor: pointer; color: var(--cream); background: transparent; border: 1.5px solid var(--ground-3); border-radius: 6px; padding: 8px 14px; }
 
   .end { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
@@ -151,7 +156,7 @@
   .rank .who i { font-family: var(--display); font-size: 0.95rem; color: var(--soft); }
   .rank .pts { flex: 0 0 auto; color: var(--gold); font-weight: 600; font-variant-numeric: tabular-nums; }
   .rank li:first-child .who b { color: var(--gold); }
-  .rank li.me .who b::after { content: " (tu)"; color: var(--soft); font-weight: 500; }
+  .rank li.me .who b::after { content: " (" attr(data-you) ")"; color: var(--soft); font-weight: 500; }
 
   .preview { display: flex; flex-direction: column; gap: 16px; }
   .preview figure { margin: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -193,6 +198,7 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <div class="page">
   <header>
+    <button class="flag" id="flag" type="button"></button>
     <h1>Il Quizzone <em>di Natale</em></h1>
     <ol class="lights" id="lights" aria-label="Punteggio"></ol>
   </header>
@@ -362,9 +368,12 @@
       '<rect y="106" width="320" height="34" fill="#7A5A36"/>' +
       '<path d="M20 106 h280 v10 q-140 10 -280 0Z" fill="#E2574C"/>' +
       '<ellipse cx="160" cy="108" rx="58" ry="8" fill="#F4F0E6"/>' +
-      '<path d="M126 106 L140 46 L180 46 L194 106Z" fill="#E3B45A"/>' +
-      '<path d="M146 46 L138 106 M160 46 V106 M174 46 L182 106" stroke="#C9973F" stroke-width="2" fill="none"/>' +
-      '<path d="M138 56 L140 46 H180 L182 56 q-8 8 -14 2 q-8 8 -16 0 q-6 6 -14 -2Z" fill="#FFFFFF"/>' +
+      // a panettone: paper band, golden body with raisins, brown domed top
+      '<path d="M130 106 V62 H190 V106Z" fill="#E8B862"/>' +
+      '<path d="M130 82 H190 V106 H130Z" fill="#F4E6C8"/><path d="M130 82 H190 M130 102 H190" stroke="#C9A36A" stroke-width="1.5" fill="none"/>' +
+      '<path d="M126 64 Q126 30 160 30 Q194 30 194 64 Q177 70 160 66 Q143 70 126 64Z" fill="#8A4E22"/>' +
+      '<path d="M140 40 l4 3 M156 35 l3 4 M172 40 l4 2 M148 52 l3 3 M168 52 l4 2" stroke="#B9783A" stroke-width="1.6" stroke-linecap="round" fill="none"/>' +
+      dots([[142,70,1.8],[158,74,1.8],[176,68,1.8],[150,76,1.5],[168,77,1.5]], 1.8, '#5A2E1A') +
       '<circle class="bite" cx="189" cy="78" r="12" fill="#403320"/>' +
       '<rect x="66" y="74" width="8" height="32" fill="#F4F0E6"/><path d="M70 60 q6 8 0 14 q-6 -6 0 -14Z" fill="#EBCB7C"/>',
     pot:
@@ -402,56 +411,127 @@ inner + '</svg>';
   function picture(key) { return key === 'door' ? DOOR : svg(ART[key]); }
   var calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-  /* ---- The run: one stop per question ---- */
+  /* ---- The run: one stop per question, in Italian (it) and Norwegian (no) ----
+     Eight questions both families can answer, one Norwegian (the TV film) and one Italian (panettone).
+     The right answer (a) is at the same place in both languages. */
   var STOPS = [
-    { place: "Lapponia", theme: "night", art: "lapland", snow: true, enter: "fade",
-      story: "È la vigilia. La slitta è carica e fuori nevica piano.", action: "Sali sulla slitta",
-      q: "In quale paese si trova Rovaniemi, il villaggio di Babbo Natale?", o: ["Norvegia", "Svezia", "Finlandia", "Islanda"], a: 2,
-      f: "In Finlandia, in Lapponia, proprio sul Circolo Polare Artico." },
-    { place: "In volo", theme: "sky", art: "flight", snow: false, enter: "right",
-      story: "Le renne tirano forte. Sotto di te, solo nuvole.", action: "Scendi tra le stelle",
-      q: "Quante renne trainano la slitta di Babbo Natale, senza contare Rudolph?", o: ["Sei", "Otto", "Nove", "Dodici"], a: 1,
-      f: "Otto, come nella poesia americana del 1823. Rudolph, col naso rosso, è arrivato solo nel 1939." },
-    { place: "Tra le stelle", theme: "sky", art: "stars", snow: false, enter: "down",
-      story: "L'Italia è là sotto. Si scende, e qualcuno canticchia.", action: "Atterra sul tetto",
-      q: "Chi ha scritto «Tu scendi dalle stelle»?", o: ["Giuseppe Verdi", "Antonio Vivaldi", "Gioachino Rossini", "Sant'Alfonso Maria de' Liguori"], a: 3,
-      f: "Sant'Alfonso Maria de' Liguori, nel 1754. Ne scrisse anche una versione in napoletano, «Quanno nascette Ninno»." },
-    { place: "Sul tetto", theme: "roof", art: "roof", snow: true, enter: "down",
-      story: "Atterraggio morbido sulla neve. Da questo camino, a gennaio, passerà anche una collega.", action: "Calati nel camino",
-      q: "Chi porta i regali nella notte tra il 5 e il 6 gennaio?", o: ["Santa Lucia", "Babbo Natale", "La Befana", "San Nicola"], a: 2,
-      f: "La Befana, a cavallo di una scopa. Dolci a chi è stato buono, carbone agli altri." },
-    { place: "Nel camino", theme: "soot", art: "chimney", snow: false, enter: "down",
-      story: "Buio e fuliggine. Dal salotto arriva il suono della televisione.", action: "Esci dal camino",
-      q: "Quale film va in onda su Italia 1 quasi ogni vigilia di Natale?", o: ["Mamma, ho perso l'aereo", "Il Grinch", "Una poltrona per due", "Vacanze di Natale"], a: 2,
-      f: "«Una poltrona per due», da più di vent'anni. Senza, in Italia non è vigilia." },
-    { place: "In salotto", theme: "hearth", art: "hearth", snow: false, enter: "down",
-      story: "Il fuoco è ancora acceso. Sulla mensola c'è un piccolo presepe.", action: "Avvicinati al presepe",
-      q: "Chi allestì il primo presepe, a Greccio, nel 1223?", o: ["San Francesco d'Assisi", "Giotto", "Sant'Antonio da Padova", "Dante Alighieri"], a: 0,
-      f: "San Francesco, la notte di Natale del 1223. Giotto lo dipinse poi ad Assisi." },
-    { place: "Davanti al presepe", theme: "hearth", art: "crib", snow: false, enter: "zoom",
-      story: "Le statuine sono fatte a mano, una per una.", action: "Apri la porta della cucina", exit: "door",
-      q: "Quale via di Napoli è famosa per le botteghe dei presepi?", o: ["Via San Gregorio Armeno", "Via Toledo", "Spaccanapoli", "Via Chiaia"], a: 0,
-      f: "San Gregorio Armeno, dove accanto ai pastori trovi anche le statuine di calciatori e politici." },
-    { place: "In cucina", theme: "kitchen", art: "table", snow: false, enter: "zoom",
-      story: "Sul tavolo hanno lasciato un dolce, con lo zucchero a velo sopra.", action: "Assaggia il pandoro",
-      q: "Da quale città viene il pandoro?", o: ["Milano", "Verona", "Torino", "Napoli"], a: 1,
-      f: "Verona: Domenico Melegatti lo brevettò nel 1894. Il milanese è il panettone, e la discussione su quale sia meglio non finirà mai." },
-    { place: "Ai fornelli", theme: "kitchen", art: "pot", snow: false, enter: "zoom",
-      story: "Con la bocca piena ti giri verso i fornelli: qualcuno si è già portato avanti con il cenone di Capodanno.", action: "Sbircia nella pentola",
-      q: "Cosa si mangia a Capodanno perché porti soldi?", o: ["Uva", "Melagrana", "Cotechino", "Lenticchie"], a: 3,
-      f: "Le lenticchie: somigliano a tante monetine. Il cotechino di solito le accompagna." },
-    { place: "Sotto l'albero", theme: "pine", art: "tree", snow: false, enter: "right",
-      story: "Richiudi la pentola e torni in salotto. Sotto l'albero, tra i pacchi, c'è anche una stecca di torrone.", action: "Lascia il regalo",
-      q: "Di quale città è tipico il torrone?", o: ["Cremona", "Bologna", "Siena", "Bari"], a: 0,
-      f: "Cremona: secondo la leggenda fu servito nel 1441 alle nozze di Bianca Maria Visconti e Francesco Sforza." }
+    { theme: "night", art: "lapland", snow: true, enter: "fade", a: 2,
+      it: { place: "Lapponia", action: "Sali sulla slitta",
+        q: "In quale paese si trova Rovaniemi, il villaggio di Babbo Natale?", o: ["Norvegia", "Svezia", "Finlandia", "Islanda"] },
+      no: { place: "Lappland", action: "Sett deg i sleden",
+        q: "Hvilket land ligger Rovaniemi, julenissens landsby, i?", o: ["Norge", "Sverige", "Finland", "Island"] } },
+    { theme: "sky", art: "flight", snow: false, enter: "right", a: 1,
+      it: { place: "In volo", action: "Scendi tra le stelle",
+        q: "Quante renne trainano la slitta di Babbo Natale, senza contare Rudolph?", o: ["Sei", "Otto", "Nove", "Dodici"] },
+      no: { place: "I lufta", action: "Gå ned mot stjernene",
+        q: "Hvor mange reinsdyr trekker julenissens slede, uten å telle Rudolf?", o: ["Seks", "Åtte", "Ni", "Tolv"] } },
+    { theme: "sky", art: "stars", snow: false, enter: "down", a: 1,
+      it: { place: "Tra le stelle", action: "Atterra sul tetto",
+        q: "Da quale paese viene «Astro del ciel» (in originale «Stille Nacht»)?", o: ["Germania", "Austria", "Svizzera", "Inghilterra"] },
+      no: { place: "Blant stjernene", action: "Land på taket",
+        q: "Hvilket land kommer «Glade jul» (på originalspråket «Stille Nacht») fra?", o: ["Tyskland", "Østerrike", "Sveits", "England"] } },
+    { theme: "roof", art: "roof", snow: true, enter: "down", a: 0,
+      it: { place: "Sul tetto", action: "Calati nel camino",
+        q: "A quale santo si ispira Babbo Natale?", o: ["San Nicola", "San Francesco", "Santa Lucia", "San Giorgio"] },
+      no: { place: "På taket", action: "Klatre ned pipa",
+        q: "Hvilken helgen bygger julenissen (Santa Claus) på?", o: ["Sankt Nikolas", "Frans av Assisi", "Santa Lucia", "Sankt Georg"] } },
+    // The Norwegian one: NRK shows this film almost every Christmas Eve since 1975.
+    { theme: "soot", art: "chimney", snow: false, enter: "down", a: 0,
+      it: { place: "Nel camino", action: "Esci dal camino",
+        q: "Quale film va in onda in Norvegia ogni vigilia di Natale?", o: ["Tre nocciole per Cenerentola", "Mamma, ho perso l'aereo", "Il Grinch", "Una poltrona per due"] },
+      no: { place: "I pipa", action: "Gå ut av peisen",
+        q: "Hvilken film går på NRK hver julaften?", o: ["Tre nøtter til Askepott", "Alene hjemme", "Grevinnen og hovmesteren", "Grinchen"] } },
+    { theme: "hearth", art: "hearth", snow: false, enter: "down", a: 2,
+      it: { place: "In salotto", action: "Avvicinati al presepe",
+        q: "Quale di questi doni NON portarono i Re Magi?", o: ["Oro", "Incenso", "Argento", "Mirra"] },
+      no: { place: "I stua", action: "Gå bort til krybba",
+        q: "Hvilken av disse gavene hadde IKKE de tre vise menn med seg?", o: ["Gull", "Røkelse", "Sølv", "Myrra"] } },
+    { theme: "hearth", art: "crib", snow: false, enter: "zoom", exit: "door", a: 0,
+      it: { place: "Davanti al presepe", action: "Apri la porta della cucina",
+        q: "Chi ha scritto «Canto di Natale», la storia di Scrooge?", o: ["Charles Dickens", "Hans Christian Andersen", "Mark Twain", "Lewis Carroll"] },
+      no: { place: "Ved krybba", action: "Åpne kjøkkendøra",
+        q: "Hvem skrev «Et juleeventyr», historien om Scrooge?", o: ["Charles Dickens", "H.C. Andersen", "Mark Twain", "Lewis Carroll"] } },
+    // The Italian one.
+    { theme: "kitchen", art: "table", snow: false, enter: "zoom", a: 0,
+      it: { place: "In cucina", action: "Assaggia il panettone",
+        q: "Da quale città viene il panettone?", o: ["Milano", "Verona", "Torino", "Napoli"] },
+      no: { place: "På kjøkkenet", action: "Smak på panettonen",
+        q: "Hvilken by kommer den italienske julekaken panettone fra?", o: ["Milano", "Verona", "Torino", "Napoli"] } },
+    { theme: "kitchen", art: "pot", snow: false, enter: "zoom", a: 1,
+      it: { place: "Ai fornelli", action: "Sbircia nella pentola",
+        q: "Chi cantava «White Christmas» nel 1942?", o: ["Frank Sinatra", "Bing Crosby", "Elvis Presley", "Dean Martin"] },
+      no: { place: "Ved komfyren", action: "Kikk i gryta",
+        q: "Hvem sang «White Christmas» i 1942?", o: ["Frank Sinatra", "Bing Crosby", "Elvis Presley", "Dean Martin"] } },
+    { theme: "pine", art: "tree", snow: false, enter: "right", a: 0,
+      it: { place: "Sotto l'albero", action: "Lascia il regalo",
+        q: "Da quale paese viene la tradizione dell'albero di Natale in casa?", o: ["Germania", "Inghilterra", "Norvegia", "Stati Uniti"] },
+      no: { place: "Under treet", action: "Legg gaven under treet",
+        q: "Hvilket land kommer tradisjonen med juletre inne i huset fra?", o: ["Tyskland", "England", "Norge", "USA"] } }
   ];
   var VERDICTS = [
-    { min: 10, t: "Babbo Natale in persona", l: "Dieci su dieci. A questo punto i regali li porti tu." },
-    { min: 7, t: "Renna di prima fila", l: "Ottimo fiuto natalizio. Ti manca solo il naso rosso." },
-    { min: 4, t: "Elfo apprendista", l: "Buone basi. Un altro giro di panettone e riprova." },
-    { min: 0, t: "Grinch in via di guarigione", l: "Il Natale ti sfugge ancora, ma c'è tempo fino al 25." }
+    { min: 10, it: ["Babbo Natale in persona", "Dieci su dieci. A questo punto i regali li porti tu."],
+               no: ["Julenissen selv", "Ti av ti. Nå kan du dele ut gavene selv."] },
+    { min: 7, it: ["Renna di prima fila", "Ottimo fiuto natalizio. Ti manca solo il naso rosso."],
+              no: ["Reinsdyr på første rad", "Imponerende juleteft. Du mangler bare den røde nesen."] },
+    { min: 4, it: ["Elfo apprendista", "Buone basi. Un altro giro di panettone e ci sei."],
+              no: ["Hjelpenisse i lære", "Et godt grunnlag. Én pepperkake til, så er du der."] },
+    { min: 0, it: ["Grinch in via di guarigione", "Il Natale ti sfugge ancora, ma c'è tempo fino al 25."],
+              no: ["Grinchen på bedringens vei", "Julen glipper fortsatt for deg, men du har tid til den 24."] }
   ];
-  function verdictFor(score) { return VERDICTS.filter(function (x) { return score >= x.min; })[0]; }
+  function verdictFor(score) {
+    var x = VERDICTS.filter(function (v) { return score >= v.min; })[0][lang];
+    return { t: x[0], l: x[1] };
+  }
+
+  /* ---- Words on the page, in both languages ---- */
+  var TEXT = {
+    it: { title: 'Il Quizzone <em>di Natale</em>', plain: 'Il Quizzone di Natale', html: 'it', lights: 'Punteggio',
+      eve: 'Vigilia di Natale', intro: "Quest'anno i Babbi Natale sono Henrik e Fabrizio, e c'è un ultimo regalo da consegnare. Tu sei l'elfo che li aiuta.",
+      askName: 'Come ti chiami?', namePh: 'Il tuo nome', go: 'Parti', wait: 'Un attimo…',
+      taken: function (v) { return '«' + v + '» ha già giocato. Ognuno gioca una volta sola: se sei un’altra persona, scrivi un nome diverso.'; },
+      lead: 'Dieci tappe, una domanda per tappa. Alla fine scopri che tipo natalizio sei.',
+      step: function (n, t) { return 'Tappa ' + n + ' di ' + t + ' · '; }, stepMark: function (n, ok) { return 'Tappa ' + n + ': ' + (ok ? 'giusta' : 'sbagliata'); },
+      right: 'Giusto: ', wrong: 'Sbagliato. La risposta giusta: ', yay: 'Bravo!', meh: 'Ops!', cheers: 'Auguri!',
+      endStory: 'Regalo consegnato. Risali dal camino: fuori nevica ancora.', merry: 'Buon Natale da Henrik e Fabrizio!',
+      resultOf: 'Il risultato di ', sendTo: 'Manda il risultato a Fabrizio per entrare in classifica:', at: ' al Quizzone di Natale (',
+      copy: 'Copia', copied: 'Copiato', selected: 'Selezionato: copialo', toBoard: 'Vai alla classifica',
+      saving: 'Salvo il risultato…', saved: 'Risultato salvato in classifica.',
+      hadPlayed: function (p) { return '«' + p + '» aveva già giocato: in classifica resta il primo risultato.'; },
+      board: 'Classifica', noName: 'Senza nome', you: 'tu' },
+    no: { title: 'Den store <em>julequizen</em>', plain: 'Den store julequizen', html: 'nb', lights: 'Poeng',
+      eve: 'Julaften', intro: 'I år er Henrik og Fabrizio julenisser, og det er én siste gave igjen å levere. Du er hjelpenissen deres.',
+      askName: 'Hva heter du?', namePh: 'Navnet ditt', go: 'Start', wait: 'Et øyeblikk …',
+      taken: function (v) { return '«' + v + '» har allerede spilt. Alle spiller bare én gang: er du en annen person, skriv et annet navn.'; },
+      lead: 'Ti stopp, ett spørsmål per stopp. Til slutt får du vite hvilken juletype du er.',
+      step: function (n, t) { return 'Stopp ' + n + ' av ' + t + ' · '; }, stepMark: function (n, ok) { return 'Stopp ' + n + ': ' + (ok ? 'riktig' : 'feil'); },
+      right: 'Riktig: ', wrong: 'Feil. Riktig svar: ', yay: 'Bra!', meh: 'Oi!', cheers: 'God jul!',
+      endStory: 'Gaven er levert. Du klatrer opp pipa igjen: ute snør det fortsatt.', merry: 'God jul fra Henrik og Fabrizio!',
+      resultOf: 'Resultatet til ', sendTo: 'Send resultatet til Fabrizio for å komme med på listen:', at: ' på julequizen (',
+      copy: 'Kopier', copied: 'Kopiert', selected: 'Markert: kopier det', toBoard: 'Se resultatlisten',
+      saving: 'Lagrer resultatet …', saved: 'Resultatet er lagret på listen.',
+      hadPlayed: function (p) { return '«' + p + '» hadde allerede spilt: det første resultatet står på listen.'; },
+      board: 'Resultatliste', noName: 'Uten navn', you: 'deg' }
+  };
+  var LANG_KEY = 'quizzone-lingua';
+  var lang = (function () {
+    var v = '';
+    try { v = localStorage.getItem(LANG_KEY) || ''; } catch (e) {}
+    if (v === 'it' || v === 'no') return v;
+    return /^(nb|nn|no)\b/i.test(navigator.language || '') ? 'no' : 'it';
+  })();
+  function tx() { return TEXT[lang]; }
+  function setLang(v) {
+    lang = v;
+    try { localStorage.setItem(LANG_KEY, v); } catch (e) {}
+    document.documentElement.lang = tx().html;
+    document.title = tx().plain;
+    document.querySelector('h1').innerHTML = tx().title;
+    lights.setAttribute('aria-label', tx().lights);
+    var flag = document.getElementById('flag');
+    flag.textContent = lang === 'it' ? '🇳🇴' : '🇮🇹';
+    flag.setAttribute('aria-label', lang === 'it' ? 'Bytt til norsk' : 'Passa all’italiano');
+    flag.title = flag.getAttribute('aria-label');
+  }
   var LETTERS = ["A", "B", "C", "D"];
   var TOTAL = STOPS.length;
   var NAME_KEY = 'quizzone-nome';
@@ -529,28 +609,26 @@ inner + '</svg>';
     li.appendChild(el('span', 'pos', (n + 1) + '.'));
     var who = el('span', 'who');
     var score = Math.max(0, Math.min(TOTAL, Number(r.score) || 0));
-    who.appendChild(el('b', null, String(r.name == null ? 'Senza nome' : r.name).slice(0, 40)));
+    who.appendChild(el('b', null, String(r.name == null ? tx().noName : r.name).slice(0, 40)));
     who.appendChild(el('i', null, verdictFor(score).t));
     li.appendChild(who);
     li.appendChild(el('span', 'pts', score + '/' + TOTAL));
     return li;
   }
 
-  function showRanking(end, mine) {
-    loadRanking().then(function (rows) {
-      if (!rows || !rows.length || mine !== round || !end.parentNode) return;
-      var sec = el('section', 'board');
-      sec.appendChild(el('h2', null, 'Classifica'));
-      var list = el('ol', 'rank');
-      var marked = false;
-      rows.slice(0, 50).forEach(function (r, n) {
-        var li = rowEl(r || {}, n);
-        if (!marked && r && r.name === player) { li.classList.add('me'); marked = true; }
-        list.appendChild(li);
-      });
-      sec.appendChild(list);
-      end.appendChild(sec);
+  // The ranking under the result, built from rows the sheet sent.
+  function rankingSection(rows) {
+    var sec = el('section', 'board');
+    sec.appendChild(el('h2', null, tx().board));
+    var list = el('ol', 'rank');
+    var marked = false;
+    rows.slice(0, 50).forEach(function (r, n) {
+      var li = rowEl(r || {}, n);
+      if (!marked && r && r.name === player) { li.classList.add('me'); li.dataset.you = tx().you; marked = true; }
+      list.appendChild(li);
     });
+    sec.appendChild(list);
+    return sec;
   }
 
   /* ---- Quiz ---- */
@@ -560,7 +638,7 @@ inner + '</svg>';
       var li = el('li');
       if (k < results.length) {
         li.className = results[k] ? 'ok' : 'no';
-        li.setAttribute('aria-label', 'Tappa ' + (k + 1) + ': ' + (results[k] ? 'giusta' : 'sbagliata'));
+        li.setAttribute('aria-label', tx().stepMark(k + 1, results[k]));
       } else if (playing && k === i) {
         li.className = 'now';
       }
@@ -569,19 +647,42 @@ inner + '</svg>';
   }
 
   function start() {
-    playing = false;
+    playing = false; view = 'start';
+    setLang(lang);
     setScene('night', 'lapland', 'fade', true, false);
+    renderStart('');
+    paintLights();
+  }
+
+  // The first screen: language, then name. Switching language redraws it, keeping what was typed.
+  function renderStart(typed) {
+    var T = tx();
     stage.textContent = '';
-    stage.appendChild(el('p', 'count', 'Vigilia di Natale'));
-    stage.appendChild(el('p', 'story', "Sei l'elfo di turno e c'è un ultimo regalo da consegnare, giù in Italia."));
-    stage.appendChild(el('h2', 'q', 'Come ti chiami?'));
+    var pick = el('div', 'langs');
+    pick.setAttribute('role', 'group');
+    pick.setAttribute('aria-label', 'Lingua / Språk');
+    [['it', '🇮🇹 Italiano'], ['no', '🇳🇴 Norsk']].forEach(function (L) {
+      var b = el('button', 'ghost', L[1]);
+      b.type = 'button'; b.id = 'lang-' + L[0];
+      b.setAttribute('aria-pressed', String(lang === L[0]));
+      b.addEventListener('click', function () {
+        if (lang === L[0]) return;
+        switchLang();
+      });
+      pick.appendChild(b);
+    });
+    stage.appendChild(pick);
+    stage.appendChild(el('p', 'count', T.eve));
+    stage.appendChild(el('p', 'story', T.intro));
+    stage.appendChild(el('h2', 'q', T.askName));
     var form = el('form', 'row');
     form.autocomplete = 'off';
     var input = el('input', 'text');
-    input.type = 'text'; input.id = 'name'; input.maxLength = 24; input.placeholder = 'Il tuo nome';
-    input.setAttribute('aria-label', 'Il tuo nome');
-    try { input.value = localStorage.getItem(NAME_KEY) || ''; } catch (e) {}
-    var go = el('button', 'btn', 'Parti');
+    input.type = 'text'; input.id = 'name'; input.maxLength = 24; input.placeholder = T.namePh;
+    input.setAttribute('aria-label', T.namePh);
+    input.value = typed;
+    if (!typed) { try { input.value = localStorage.getItem(NAME_KEY) || ''; } catch (e) {} }
+    var go = el('button', 'btn', T.go);
     go.type = 'submit'; go.id = 'go';
     form.appendChild(input); form.appendChild(go);
     var warn = el('p', 'hint');
@@ -590,11 +691,11 @@ inner + '</svg>';
       e.preventDefault();
       var v = input.value.trim().slice(0, 24);
       if (!v || go.disabled) { input.focus(); return; }
-      go.disabled = true; go.textContent = 'Un attimo…'; warn.hidden = true;
+      go.disabled = true; go.textContent = T.wait; warn.hidden = true;
       var taken = await nameTaken(v);
-      go.disabled = false; go.textContent = 'Parti';
+      go.disabled = false; go.textContent = T.go;
       if (taken) {
-        warn.textContent = '«' + v + '» ha già giocato. Ognuno gioca una volta sola: se sei un’altra persona, scrivi un nome diverso.';
+        warn.textContent = T.taken(v);
         warn.hidden = false;
         input.focus(); input.select();
         return;
@@ -605,22 +706,31 @@ inner + '</svg>';
     });
     stage.appendChild(form);
     stage.appendChild(warn);
-    stage.appendChild(el('p', 'lead', 'Dieci tappe, una domanda per tappa. Alla fine scopri che tipo natalizio sei.'));
-    paintLights();
+    stage.appendChild(el('p', 'lead', T.lead));
   }
 
   function begin() { i = 0; results = []; playing = true; ask(); }
 
+  // What is on screen, so the flag can redraw it in the other language: 'start', 'ask', 'answer' or 'end'.
+  var view = 'start', picked = -1, moving = false, ending = null;
+
   function ask() {
     var s = STOPS[i];
+    view = 'ask'; moving = false;
     setScene(s.theme, s.art, s.enter, s.snow, true);
+    renderAsk();
+    paintLights();
+  }
+
+  function renderAsk() {
+    var L = STOPS[i][lang];
     stage.textContent = '';
-    var count = el('p', 'count', 'Tappa ' + (i + 1) + ' di ' + TOTAL + ' · ');
-    count.appendChild(el('b', null, s.place));
+    var count = el('p', 'count', tx().step(i + 1, TOTAL));
+    count.appendChild(el('b', null, L.place));
     stage.appendChild(count);
-    stage.appendChild(el('h2', 'q', s.q));
+    stage.appendChild(el('h2', 'q', L.q));
     var opts = el('div', 'opts');
-    s.o.forEach(function (text, n) {
+    L.o.forEach(function (text, n) {
       var b = el('button', 'opt');
       b.type = 'button';
       b.id = 'opt-' + n;
@@ -630,7 +740,6 @@ inner + '</svg>';
       opts.appendChild(b);
     });
     stage.appendChild(opts);
-    paintLights();
   }
 
   // Zoom on the Santas' faces; mood 'yay' (they jump) or 'meh' (they shake their heads), word floats above them.
@@ -668,22 +777,36 @@ inner + '</svg>';
   function answer(n) {
     var s = STOPS[i], ok = n === s.a;
     results.push(ok);
-    // The answer is in: the options give way to the fact, and the picture becomes the way forward.
+    view = 'answer'; picked = n;
+    // The answer is in: the options give way to the result, the picture closes in on the two of us.
+    renderAnswer();
+    closeUp(s.art, ok ? 'yay' : 'meh', ok ? tx().yay : tx().meh);
+    paintLights();
+    try { window.scrollTo(0, 0); } catch (e) {}
+    var next = document.getElementById('next');
+    if (next) next.focus({ preventScroll: true });
+  }
+
+  function renderAnswer() {
+    var s = STOPS[i], L = s[lang], T = tx(), ok = picked === s.a;
     stage.textContent = '';
-    var count = el('p', 'count', 'Tappa ' + (i + 1) + ' di ' + TOTAL + ' · ');
-    count.appendChild(el('b', null, s.place));
+    var count = el('p', 'count', T.step(i + 1, TOTAL));
+    count.appendChild(el('b', null, L.place));
     stage.appendChild(count);
     var fact = el('p', 'fact');
-    fact.appendChild(el('b', null, ok ? 'Giusto: ' : 'Sbagliato. La risposta giusta: '));
-    fact.appendChild(document.createTextNode(s.o[s.a] + '.'));
+    fact.appendChild(el('b', null, ok ? T.right : T.wrong));
+    fact.appendChild(document.createTextNode(L.o[s.a] + '.'));
     stage.appendChild(fact);
-
-    closeUp(s.art, ok ? 'yay' : 'meh', ok ? 'Bravo!' : 'Ops!');
+    var say = art.querySelector('.say');
+    if (say) say.textContent = ok ? T.yay : T.meh;
     // The next button zooms back out, plays the scene's little animation, then moves on.
-    var next = el('button', 'btn next', s.action + ' →');
+    var next = el('button', 'btn next', L.action + ' →');
     next.type = 'button';
     next.id = 'next';
+    next.disabled = moving;
     next.addEventListener('click', function () {
+      if (moving) return;
+      moving = true;
       next.disabled = true;
       wideShot(function () {
         if (s.exit) { art.className = 'art a-' + s.exit; art.innerHTML = picture(s.exit); void art.offsetWidth; }
@@ -692,69 +815,94 @@ inner + '</svg>';
       });
     });
     stage.appendChild(next);
-    paintLights();
-    try { window.scrollTo(0, 0); } catch (e) {}
-    next.focus({ preventScroll: true });
   }
 
   function finish() {
     var score = results.filter(Boolean).length;
-    var v = verdictFor(score);
     var mine = ++round;
-    playing = false;
+    playing = false; view = 'end';
+    // saved: 'saving', 'ok', 'taken', 'fail', or 'none' when there is no sheet.
+    ending = { score: score, saved: HAS_SHEET ? 'saving' : 'none', rows: null, copy: '' };
     setScene('roof', 'roof', 'up', true, true);
+    renderEnd();
+    paintLights();
+    setTimeout(function () { if (mine === round && view === 'end') closeUp('roof', 'yay', tx().cheers); }, calm ? 0 : 900);
+
+    if (!HAS_SHEET) return;
+    saveScore(player, score).then(function (x) {
+      if (mine !== round) return;
+      ending.saved = x.ok ? 'ok' : x.taken ? 'taken' : 'fail';
+      renderEnd();
+      loadRanking().then(function (rows) {
+        if (mine !== round || !rows || !rows.length) return;
+        ending.rows = rows;
+        renderEnd();
+      });
+    });
+  }
+
+  function renderEnd() {
+    var T = tx(), score = ending.score, v = verdictFor(score);
     stage.textContent = '';
     var end = el('div', 'end');
-    end.appendChild(el('p', 'story', 'Regalo consegnato. Risali dal camino: fuori nevica ancora.'));
-    end.appendChild(el('h2', 'merry', 'Buon Natale da Henrik e Fabrizio!'));
-    setTimeout(function () { if (mine === round) closeUp('roof', 'yay', 'Auguri!'); }, calm ? 0 : 900);
-    end.appendChild(el('p', 'count', 'Il risultato di ' + player));
+    end.appendChild(el('p', 'story', T.endStory));
+    end.appendChild(el('h2', 'merry', T.merry));
+    end.appendChild(el('p', 'count', T.resultOf + player));
     end.appendChild(el('p', 'score', score + ' / ' + TOTAL));
     end.appendChild(el('p', 'verdict', v.t));
     end.appendChild(el('p', 'line', v.l));
+    var say = art.querySelector('.say');
+    if (say) say.textContent = T.cheers;
 
-    // Shown at once; replaced by a note if the score reaches the sheet.
-    var send = el('div', 'send');
-    send.appendChild(el('p', null, 'Manda il risultato a Fabrizio per entrare in classifica:'));
-    var line = el('p', 'result', player + ': ' + score + '/' + TOTAL + ' al Quizzone di Natale (' + v.t + ')');
-    send.appendChild(line);
-    var copy = el('button', 'ghost', 'Copia');
-    copy.type = 'button'; copy.id = 'copy';
-    copy.addEventListener('click', function () {
-      function selectIt() {
-        try { var r = document.createRange(); r.selectNodeContents(line); var sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); } catch (e) {}
-        copy.textContent = 'Selezionato: copialo';
-      }
-      try {
-        navigator.clipboard.writeText(line.textContent).then(function () { copy.textContent = 'Copiato'; }, selectIt);
-      } catch (e) { selectIt(); }
-    });
-    send.appendChild(copy);
-    if (HAS_SHEET) send.hidden = true; // only shown if saving fails
-    end.appendChild(send);
+    if (ending.saved === 'saving') end.appendChild(el('p', 'saved', T.saving));
+    if (ending.saved === 'ok') end.appendChild(el('p', 'saved', T.saved));
+    if (ending.saved === 'taken') end.appendChild(el('p', 'saved', T.hadPlayed(player)));
+
+    // If the score could not reach the sheet: a line to copy and send.
+    if (ending.saved === 'fail' || ending.saved === 'none') {
+      var send = el('div', 'send');
+      send.appendChild(el('p', null, T.sendTo));
+      var line = el('p', 'result', player + ': ' + score + '/' + TOTAL + T.at + v.t + ')');
+      send.appendChild(line);
+      var copy = el('button', 'ghost', T.copy);
+      copy.type = 'button'; copy.id = 'copy';
+      copy.addEventListener('click', function () {
+        function selectIt() {
+          try { var r = document.createRange(); r.selectNodeContents(line); var sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); } catch (e) {}
+          copy.textContent = T.selected;
+        }
+        try {
+          navigator.clipboard.writeText(line.textContent).then(function () { copy.textContent = T.copied; }, selectIt);
+        } catch (e) { selectIt(); }
+      });
+      send.appendChild(copy);
+      end.appendChild(send);
+    }
 
     // A way to the live scoreboard page.
     if (HAS_SHEET && SHOW_RANKING) {
-      var toBoard = el('a', 'btn', 'Vai alla classifica');
+      var toBoard = el('a', 'btn', T.toBoard);
       toBoard.href = 'classifica.html';
       toBoard.id = 'to-board';
       end.appendChild(toBoard);
     }
-
+    if (ending.rows) end.appendChild(rankingSection(ending.rows));
     stage.appendChild(end);
-    paintLights();
-
-    if (!HAS_SHEET) return;
-    var wait = el('p', 'saved', 'Salvo il risultato…');
-    end.insertBefore(wait, send);
-    saveScore(player, score).then(function (x) {
-      if (mine !== round || !end.parentNode) return;
-      if (x.ok) { wait.textContent = 'Risultato salvato in classifica.'; }
-      else if (x.taken) { wait.textContent = '«' + player + '» aveva già giocato: in classifica resta il primo risultato.'; }
-      else { wait.remove(); send.hidden = false; }
-      showRanking(end, mine);
-    });
   }
+
+  // The flag in the corner: the same screen, in the other language.
+  function switchLang() {
+    var focused = document.activeElement && document.activeElement.id;
+    setLang(lang === 'it' ? 'no' : 'it');
+    if (view === 'start') renderStart(document.getElementById('name') ? document.getElementById('name').value : '');
+    else if (view === 'ask') renderAsk();
+    else if (view === 'answer') renderAnswer();
+    else if (view === 'end') renderEnd();
+    paintLights();
+    var back = focused && document.getElementById(focused);
+    if (back) back.focus({ preventScroll: true });
+  }
+  document.getElementById('flag').addEventListener('click', switchLang);
 
   /* ---- Snow, for the stops that are outdoors ---- */
   (function () {
@@ -804,7 +952,7 @@ inner + '</svg>';
       var a = el('div', 'art');
       a.innerHTML = svg(ART[s.art]);
       fig.appendChild(a);
-      fig.appendChild(el('figcaption', null, (n + 1) + '. ' + s.place));
+      fig.appendChild(el('figcaption', null, (n + 1) + '. ' + s[lang].place));
       wrap.appendChild(fig);
     });
     stage.appendChild(wrap);

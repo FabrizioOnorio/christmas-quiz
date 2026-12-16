@@ -28,6 +28,8 @@ The script creates a tab called `Punteggi` on the first score.
 3. Quiz: `https://<you>.github.io/<repo>/` · Scoreboard: `https://<you>.github.io/<repo>/classifica.html`
 
 ## Good to know
+- Two languages: players pick 🇮🇹 Italiano or 🇳🇴 Norsk on the first screen (remembered on the phone, shared with `classifica.html`). A flag in the top corner of both pages switches at any moment, mid-quiz included, without losing progress. Questions and words live in `STOPS`, `VERDICTS` and `TEXT` in `index.html`, each with an `it` and a `no` version; the right answer sits at the same place in both.
+- The questions: eight both families can answer, one Norwegian (*Tre nøtter til Askepott*) and one Italian (panettone). Keep it at **10 questions**: the sheet script only accepts scores 0–10.
 - The two Santas are Henrik and Fabrizio, drawn in `face()` in `index.html` (hair, beard, eyes, glasses in `LOOK`). After each answer the picture zooms on them; the zoom spots are in `FACES`.
 - One row per phone: a second try only replaces the score if it's at least as good.
 - Names are capped at 24 characters, scores must be 0–10, and the script stops accepting new players after 200 rows.
