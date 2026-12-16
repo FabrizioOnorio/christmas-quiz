@@ -403,13 +403,24 @@
     return id;
   }
 
+  // Answers { ok }, or { ok: false, taken: true } when this name has already played.
   async function saveScore(name, score) {
-    if (!HAS_SHEET) return false;
+    if (!HAS_SHEET) return { ok: false };
     try {
       // A plain-text body keeps this a "simple" request, which Apps Script accepts from any site.
       var r = await fetch(SHEET_URL, { method: 'POST', body: JSON.stringify({ id: playerId(), name: name, score: score }) });
       var x = await r.json();
-      return !!(x && x.ok);
+      return x || { ok: false };
+    } catch (e) { return { ok: false }; }
+  }
+
+  // true: the name has played already. false: free, or the sheet couldn't be reached (the sheet checks again at the end).
+  async function nameTaken(name) {
+    if (!HAS_SHEET) return false;
+    try {
+      var r = await fetch(SHEET_URL + '?check=' + encodeURIComponent(name), { cache: 'no-store' });
+      var x = await r.json();
+      return !!(x && x.taken);
     } catch (e) { return false; }
   }
 
@@ -482,15 +493,27 @@
     var go = el('button', 'btn', 'Parti');
     go.type = 'submit'; go.id = 'go';
     form.appendChild(input); form.appendChild(go);
-    form.addEventListener('submit', function (e) {
+    var warn = el('p', 'hint');
+    warn.hidden = true;
+    form.addEventListener('submit', async function (e) {
       e.preventDefault();
       var v = input.value.trim().slice(0, 24);
-      if (!v) { input.focus(); return; }
+      if (!v || go.disabled) { input.focus(); return; }
+      go.disabled = true; go.textContent = 'Un attimo…'; warn.hidden = true;
+      var taken = await nameTaken(v);
+      go.disabled = false; go.textContent = 'Parti';
+      if (taken) {
+        warn.textContent = '«' + v + '» ha già giocato. Ognuno gioca una volta sola: se sei un’altra persona, scrivi un nome diverso.';
+        warn.hidden = false;
+        input.focus(); input.select();
+        return;
+      }
       player = v;
       try { localStorage.setItem(NAME_KEY, v); } catch (err) {}
       begin();
     });
     stage.appendChild(form);
+    stage.appendChild(warn);
     stage.appendChild(el('p', 'lead', 'Dieci tappe, una domanda per tappa. Alla fine scopri che tipo natalizio sei.'));
     paintLights();
   }
@@ -588,20 +611,16 @@
     if (HAS_SHEET) send.hidden = true; // only shown if saving fails
     end.appendChild(send);
 
-    var again = el('button', 'btn', 'Rifai il giro');
-    again.type = 'button';
-    again.id = 'again';
-    again.addEventListener('click', begin);
-    end.appendChild(again);
     stage.appendChild(end);
     paintLights();
 
     if (!HAS_SHEET) return;
     var wait = el('p', 'saved', 'Salvo il risultato…');
     end.insertBefore(wait, send);
-    saveScore(player, score).then(function (ok) {
+    saveScore(player, score).then(function (x) {
       if (mine !== round || !end.parentNode) return;
-      if (ok) { wait.textContent = 'Risultato salvato in classifica.'; }
+      if (x.ok) { wait.textContent = 'Risultato salvato in classifica.'; }
+      else if (x.taken) { wait.textContent = '«' + player + '» aveva già giocato: in classifica resta il primo risultato.'; }
       else { wait.remove(); send.hidden = false; }
       showRanking(end, mine);
     });
