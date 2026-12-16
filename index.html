@@ -73,6 +73,7 @@
   @keyframes boardH { 25% { transform: translate(20px, -32px); } 50% { transform: translate(40px, -16px); } 100% { transform: translate(160px, -166px); } }
   .art.go.a-flight .mv { transform: translate(50px, 120px) rotate(16deg); }
   .art.go.a-stars > svg { transform: scale(3.2); transform-origin: 59% 84%; }
+  .art.go.a-stars .mv { transform: translate(50px, 80px) rotate(10deg); }
   .art.go.a-roof .who.f { animation: hopF 1.1s ease-in forwards; }
   .art.go.a-roof .who.h { animation: hopH 1.1s ease-in .2s forwards; }
   @keyframes hopF { 45% { transform: translate(50px, -40px); } 100% { transform: translate(66px, 22px); } }
@@ -300,8 +301,10 @@
     stars:
       '<rect width="320" height="140" fill="#101633"/>' + dots(STARS, 1.4, '#F4F0E6') +
       dots([[30,58],[86,84],[140,34],[190,74],[258,28],[306,70],[248,84],[20,90]], 1, '#C9D8E6') +
-      '<path d="M70 18 L150 50" stroke="#EBCB7C" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".8"/>' +
-      '<polygon fill="#EBCB7C" points="156,40 159,49 168,52 159,55 156,64 153,55 144,52 153,49"/>' +
+      '<path d="M70 18 L134 50" stroke="#EBCB7C" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".8"/>' +
+      // the sleigh coming down, with the two of us on board
+      '<g transform="translate(140 44) scale(.8)"><g class="mv">' + who('f', -2, 8, .8) + who('h', 9, 8, .8, 'wave') +
+        SLEIGH.replace(/<circle[^>]*\/>/, '') + '</g></g>' +
       '<path d="M0 140 V122 L20 110 L40 122 V114 L70 98 L100 114 V126 L130 112 L160 126 V116 L190 102 L220 116 V124 L250 110 L280 124 V114 L300 104 L320 114 V140Z" fill="#0A0E24"/>' +
       '<g fill="#EBCB7C"><rect x="64" y="118" width="6" height="7"/><rect x="186" y="120" width="6" height="7"/><rect x="246" y="126" width="6" height="7"/><rect x="18" y="126" width="5" height="6"/></g>',
     roof:
@@ -394,7 +397,7 @@
 inner + '</svg>';
   }
   // Where the two faces are in each picture: the close-up after an answer zooms there.
-  var FACES = { lapland: [213, 97], flight: [148, 57], roof: [165, 48], chimney: [159, 45], hearth: [82, 101],
+  var FACES = { lapland: [213, 97], flight: [148, 57], stars: [148, 39], roof: [165, 48], chimney: [159, 45], hearth: [82, 101],
     crib: [26, 101], table: [104, 96], pot: [76, 91], tree: [37, 103] };
   function picture(key) { return key === 'door' ? DOOR : svg(ART[key]); }
   var calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
