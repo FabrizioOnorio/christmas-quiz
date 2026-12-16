@@ -6,7 +6,7 @@ A static Christmas quiz for GitHub Pages, with a Google Sheet as the scoreboard.
 |---|---|
 | `index.html` | The quiz. Send this link to the family. |
 | `classifica.html` | The live scoreboard: podium, ranking, auto-refresh every 15 s. Good on a phone or on the TV. |
-| `config.js` | The only file to edit: the sheet URL, and whether players see the ranking. |
+| `config.js` | The only file to edit: the sheet URL, and whether the last page links to the scoreboard. |
 | `Code.gs` | The Apps Script that sits on the Google Sheet. Not served by Pages; it lives in Google. |
 
 ## Setup
