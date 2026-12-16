@@ -1,0 +1,36 @@
+# Il Quizzone di Natale
+
+A static Christmas quiz for GitHub Pages, with a Google Sheet as the scoreboard.
+
+| File | What it is |
+|---|---|
+| `index.html` | The quiz. Send this link to the family. |
+| `classifica.html` | The live scoreboard: podium, ranking, auto-refresh every 15 s. Good on a phone or on the TV. |
+| `config.js` | The only file to edit: the sheet URL, and whether players see the ranking. |
+| `Code.gs` | The Apps Script that sits on the Google Sheet. Not served by Pages; it lives in Google. |
+
+## Setup
+
+### 1. The sheet (about 5 minutes)
+1. Create a new Google Sheet, e.g. "Quizzone punteggi".
+2. **Extensions → Apps Script**. Delete what's there, paste in `Code.gs`, save.
+3. **Deploy → New deployment** → type **Web app**.
+   - Execute as: **Me**
+   - Who has access: **Anyone**
+4. Approve the permissions. Thanks to `@OnlyCurrentDoc`, it only asks for this one spreadsheet.
+5. Copy the **Web app URL** (ends in `/exec`).
+
+The script creates a tab called `Punteggi` on the first score.
+
+### 2. The site
+1. Paste the URL into `config.js` → `sheetUrl`.
+2. Push the four files to a GitHub repo, then **Settings → Pages → Deploy from branch → main / root**.
+3. Quiz: `https://<you>.github.io/<repo>/` · Scoreboard: `https://<you>.github.io/<repo>/classifica.html`
+
+## Good to know
+- One row per phone: a second try only replaces the score if it's at least as good.
+- Names are capped at 24 characters, scores must be 0–10, and the script stops accepting new players after 200 rows.
+- To remove a player, delete their row in the sheet.
+- **Changed `Code.gs`?** Deploy → Manage deployments → edit → Version: *New version*. Otherwise the old code keeps running.
+- **To shut it off:** Manage deployments → Archive. The URL stops working at once.
+- Anyone with the link can read the ranking (names and scores) and could send a fake score. Nothing else is reachable.
