@@ -129,7 +129,7 @@
     display: flex; gap: 12px; align-items: baseline; min-width: 0;
   }
   .opt .mark { flex: 0 0 1.1em; font-weight: 600; color: var(--soft); }
-  .opt:hover:not(:disabled) { border-color: var(--gold); }
+  @media (hover: hover) { .opt:hover:not(:disabled) { border-color: var(--gold); } } /* only real mice: on phones a tap leaves :hover stuck on the next question */
   .opt:focus-visible, .btn:focus-visible, .text:focus-visible, .ghost:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
   .fact { margin: 0; max-width: 58ch; font-size: 1.3rem; line-height: 1.35; }
@@ -138,6 +138,7 @@
   .btn:disabled { opacity: .6; cursor: default; }
   .langs { display: flex; gap: 8px; flex-wrap: wrap; }
   .langs .ghost[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+  a.ghost { display: inline-block; align-self: flex-start; text-decoration: none; }
   .ghost { appearance: none; font: inherit; font-size: 0.9rem; font-weight: 500; cursor: pointer; color: var(--cream); background: transparent; border: 1.5px solid var(--ground-3); border-radius: 6px; padding: 8px 14px; }
 
   .end { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
@@ -520,6 +521,22 @@ inner + '</svg>';
   var TOTAL = STOPS.length;
   var NAME_KEY = 'quizzone-nome';
   var ID_KEY = 'quizzone-id';
+  // Where this phone is in the quiz, so leaving midway (back, reload, closed tab) resumes at the same point.
+  var RUN_KEY = 'quizzone-partita';
+
+  function saveRun() {
+    var run = { player: player, i: i, results: results, view: view, picked: picked, saved: ending ? ending.saved : null };
+    try { localStorage.setItem(RUN_KEY, JSON.stringify(run)); } catch (e) {}
+  }
+  function loadRun() {
+    try {
+      var r = JSON.parse(localStorage.getItem(RUN_KEY) || 'null');
+      if (!r || typeof r.player !== 'string' || !r.player || !Array.isArray(r.results)) return null;
+      if (!(r.i >= 0 && r.i <= TOTAL) || r.results.length > TOTAL || ['ask', 'answer', 'end'].indexOf(r.view) < 0) return null;
+      return r;
+    } catch (e) { return null; }
+  }
+  function forgetRun() { try { localStorage.removeItem(RUN_KEY); } catch (e) {} }
 
   var scene = document.getElementById('scene');
   var art = document.getElementById('art');
@@ -595,6 +612,8 @@ inner + '</svg>';
     }
   }
 
+  // played: this phone has finished before. Then the name box starts empty (that name is taken) and there is a way to the classifica.
+  var played = false;
   function start() {
     playing = false; view = 'start';
     setLang(lang);
@@ -630,7 +649,7 @@ inner + '</svg>';
     input.type = 'text'; input.id = 'name'; input.maxLength = 24; input.placeholder = T.namePh;
     input.setAttribute('aria-label', T.namePh);
     input.value = typed;
-    if (!typed) { try { input.value = localStorage.getItem(NAME_KEY) || ''; } catch (e) {} }
+    if (!typed && !played) { try { input.value = localStorage.getItem(NAME_KEY) || ''; } catch (e) {} }
     var go = el('button', 'btn', T.go);
     go.type = 'submit'; go.id = 'go';
     form.appendChild(input); form.appendChild(go);
@@ -656,9 +675,15 @@ inner + '</svg>';
     stage.appendChild(form);
     stage.appendChild(warn);
     stage.appendChild(el('p', 'lead', T.lead));
+    if (played && HAS_SHEET && SHOW_RANKING) {
+      var toBoard = el('a', 'ghost', T.toBoard);
+      toBoard.href = 'classifica.html';
+      toBoard.id = 'start-board';
+      stage.appendChild(toBoard);
+    }
   }
 
-  function begin() { i = 0; results = []; playing = true; ask(); }
+  function begin() { i = 0; results = []; ending = null; playing = true; ask(); }
 
   // What is on screen, so the flag can redraw it in the other language: 'start', 'ask', 'answer' or 'end'.
   var view = 'start', picked = -1, moving = false, ending = null;
@@ -666,6 +691,7 @@ inner + '</svg>';
   function ask() {
     var s = STOPS[i];
     view = 'ask'; moving = false;
+    saveRun();
     setScene(s.theme, s.art, s.enter, s.snow, true);
     renderAsk();
     paintLights();
@@ -729,6 +755,7 @@ inner + '</svg>';
     var s = STOPS[i], ok = n === s.a;
     results.push(ok);
     view = 'answer'; picked = n;
+    saveRun();
     document.body.classList.add('answering');
     // The answer is in: the options give way to the result, the picture closes in on the two of us.
     renderAnswer();
@@ -773,23 +800,57 @@ inner + '</svg>';
   // Buttons pinned to the bottom (.next) live on <body>; a new screen takes the old one away.
   function dropNext() { Array.prototype.forEach.call(document.querySelectorAll('body > .next'), function (b) { b.remove(); }); }
 
+  // saved: 'saving', 'ok', 'taken', 'fail', or 'none' when there is no sheet. Only a failure shows: the line to send by hand.
   function finish() {
     var score = results.filter(Boolean).length;
     var mine = ++round;
     playing = false; view = 'end';
-    // saved: 'saving', 'ok', 'taken', 'fail', or 'none' when there is no sheet. Only a failure shows: the line to send by hand.
     ending = { score: score, saved: HAS_SHEET ? 'saving' : 'none' };
+    saveRun();
     setScene('roof', 'roof', 'up', true, true);
     renderEnd();
     paintLights();
     setTimeout(function () { if (mine === round && view === 'end') closeUp('roof', 'yay', tx().cheers); }, calm ? 0 : 900);
 
-    if (!HAS_SHEET) return;
+    if (ending.saved !== 'saving') return;
     saveScore(player, score).then(function (x) {
       if (mine !== round) return;
       ending.saved = x.ok ? 'ok' : x.taken ? 'taken' : 'fail';
+      saveRun();
       renderEnd();
     });
+  }
+
+  // Back where this phone left off.
+  function resume(r) {
+    player = r.player; results = r.results.map(Boolean); i = Math.min(r.i, TOTAL - 1); ending = null;
+    setLang(lang);
+    if (r.view === 'end' || results.length >= TOTAL) {
+      played = true;
+      // a score that never reached the sheet gets one more quiet try
+      if (HAS_SHEET && r.saved !== 'ok' && r.saved !== 'taken') {
+        var score = results.slice(0, TOTAL).filter(Boolean).length;
+        saveScore(player, score).then(function (x) { if (x.ok || x.taken) { r.saved = x.ok ? 'ok' : 'taken'; try { localStorage.setItem(RUN_KEY, JSON.stringify(r)); } catch (e) {} } });
+      }
+      player = ''; results = [];
+      start();
+      return;
+    }
+    playing = true;
+    if (r.view === 'answer' && results.length === i + 1 && r.picked >= 0 && r.picked < 4) {
+      // the answer was given: show it again, it can't be changed
+      var s = STOPS[i];
+      view = 'answer'; picked = r.picked; moving = false;
+      setScene(s.theme, s.art, s.enter, s.snow, true);
+      document.body.classList.add('answering');
+      renderAnswer();
+      closeUp(s.art, results[i] ? 'yay' : 'meh', results[i] ? tx().yay : tx().meh);
+      paintLights();
+      return;
+    }
+    // on a question: answers already given stay, this one is asked again
+    results = results.slice(0, i);
+    ask();
   }
 
   function renderEnd() {
@@ -827,12 +888,10 @@ inner + '</svg>';
 
     // The ranking itself lives on classifica.html: this page only links to it.
     if (HAS_SHEET && SHOW_RANKING) {
-      var toBoard = el('a', 'btn next', T.toBoard);
+      var toBoard = el('a', 'btn', T.toBoard);
       toBoard.href = 'classifica.html';
       toBoard.id = 'to-board';
-      dropNext();
-      document.body.appendChild(toBoard);
-      document.body.classList.add('answering'); // room at the bottom for the pinned button
+      end.appendChild(toBoard);
     }
     stage.appendChild(end);
   }
@@ -907,7 +966,13 @@ inner + '</svg>';
     paintLights();
   }
 
-  if (location.hash === '#scene') preview(); else start();
+  // ?nuovo at the end of the link: forget this phone's run and start over (for testing).
+  if (/[?&]nuovo\b/.test(location.search)) {
+    forgetRun();
+    try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+  }
+  var run = location.hash === '#scene' ? null : loadRun();
+  if (location.hash === '#scene') preview(); else if (run) resume(run); else start();
 })();
 </script>
 </body>
