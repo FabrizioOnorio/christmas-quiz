@@ -62,7 +62,8 @@
   .next { align-self: flex-start; }
   .art .mv { transform-box: fill-box; transform-origin: center; transition: transform .95s cubic-bezier(.5, 0, .5, 1); }
   .art .who { transform-box: fill-box; transform-origin: center; }
-  .art > svg { transition: transform 1s cubic-bezier(.6, 0, .4, 1); }
+  .art > svg { transition: transform .7s cubic-bezier(.5, 0, .3, 1); }
+  .art .say { font-family: var(--display); font-style: italic; font-weight: 700; font-size: 7px; fill: var(--gold); stroke: #1B1608; stroke-width: 1.2px; paint-order: stroke; }
   .art .bite { opacity: 0; transition: opacity .25s ease; }
   .art.go.a-lapland .mv { animation: flyoff 1.4s ease-in forwards; }
   @keyframes flyoff { 50% { transform: none; } 100% { transform: translate(120px, -150px); } }
@@ -80,10 +81,10 @@
   .art.go.a-hearth > svg { transform: scale(4); transform-origin: 50% 16%; }
   .art.go.a-table .bite { opacity: 1; transition-delay: .5s; }
   .art.go.a-table .who.f { transform: translate(12px, 2px) rotate(14deg); transition: transform .6s ease; }
-  .art.go.a-table .who.h { transform: translate(-10px, 2px) rotate(-14deg); transition: transform .6s ease; }
+  .art.go.a-table .who.h { transform: translate(12px, 2px) rotate(14deg); transition: transform .6s ease .1s; }
   .art.go.a-pot .mv { transform: translate(-14px, -24px) rotate(-14deg); }
-  .art.go.a-pot .who.f { transform: translate(16px, -12px) rotate(10deg); transition: transform .6s ease .3s; }
-  .art.go.a-pot .who.h { transform: translate(-8px, -12px) rotate(-10deg); transition: transform .6s ease .3s; }
+  .art.go.a-pot .who.f { transform: translate(18px, -12px) rotate(10deg); transition: transform .6s ease .3s; }
+  .art.go.a-pot .who.h { transform: translate(10px, -12px) rotate(10deg); transition: transform .6s ease .4s; }
   .art.go.a-tree .who.f { animation: walk 1.4s linear forwards; }
   @keyframes walk { 25% { transform: translate(21px, -4px); } 50% { transform: translate(42px, 1px); } 75% { transform: translate(63px, -4px); } 100% { transform: translate(84px, 4px); } }
   .art.go .who.h .wave { animation-duration: .3s; }
@@ -165,7 +166,13 @@
     .art .wave { transform-box: fill-box; transform-origin: 0% 100%; animation: wave .8s ease-in-out infinite alternate; }
     @keyframes wave { from { transform: rotate(-25deg); } to { transform: rotate(25deg); } }
     .art .sway { transform-box: fill-box; transform-origin: 50% 0%; animation: sway 2.2s ease-in-out infinite alternate; }
-    @keyframes sway { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+    .art.yay .who .bob { animation: jump .45s ease-in-out infinite alternate; }
+    @keyframes jump { to { transform: translateY(-3px); } }
+    .art.meh .who .bob { transform-origin: 50% 100%; animation: shake .3s ease-in-out infinite alternate; }
+    @keyframes shake { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+    .art .say { animation: pop .4s cubic-bezier(.2, .9, .3, 1.4) .4s both; transform-box: fill-box; transform-origin: center; }
+    @keyframes pop { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
+    @keyframes sway { from { transform: rotate(-1deg); } to { transform: rotate(1deg); } }
     .lights li.ok { animation: lit .5s ease-out; }
     @keyframes lit { from { transform: scale(1.5); } to { transform: scale(1); } }
     .enter-fade  { animation: eFade .5s ease both; }
@@ -209,7 +216,8 @@
   }
   // A piece that moves when touched: placed by the outer group, animated on the inner one.
   function at(x, y, inner) { return '<g transform="translate(' + x + ' ' + y + ')"><g class="mv">' + inner + '</g></g>'; }
-  /* The two Santas: Fabrizio ('f') and Henrik ('h', a bit taller, with glasses). Drawn in a 16 x 32 box, feet at y = 32.
+  /* The two Santas: Fabrizio ('f') and Henrik ('h', a bit taller). Their faces are drawn in face(), below.
+     Drawn in a 16 x 32 box, feet at y = 32, face centre at (8, 15).
      pose: 'wave' (right arm waving), 'up' (both arms up, holding something), anything else: arms down. */
   function santa(who, pose) {
     var red = '#D93A30', mit = '#2F7A55', ink = '#1B1608';
@@ -220,15 +228,39 @@
     var arms = pose === 'up' ? arm(3.5, 20, 1, 7) + arm(12.5, 20, 15, 7)
       : pose === 'wave' ? arm(3.5, 20, 1, 26) + '<g class="wave">' + arm(12.5, 20, 16.5, 13.5) + '</g>'
       : arm(3.5, 20, 1, 26) + arm(12.5, 20, 15, 26);
-    var glasses = who === 'h' ? '<g fill="none" stroke="' + ink + '" stroke-width=".6"><circle cx="6.4" cy="13" r="1.4"/><circle cx="9.6" cy="13" r="1.4"/><path d="M7.8 13 h.4"/></g>' : '';
     return '<path d="M3 19 h10 l1.5 10 h-13Z" fill="' + red + '"/>' +
       '<rect x="2" y="24" width="12" height="2" fill="' + ink + '"/><rect x="7" y="24" width="2" height="2" fill="#EBCB7C"/>' +
       '<rect x="3" y="29" width="4" height="3" rx="1" fill="' + ink + '"/><rect x="9" y="29" width="4" height="3" rx="1" fill="' + ink + '"/>' +
       arms +
-      '<circle cx="8" cy="13.5" r="3.6" fill="#E8C9A8"/>' +
-      '<circle cx="6.5" cy="13" r=".55" fill="' + ink + '"/><circle cx="9.5" cy="13" r=".55" fill="' + ink + '"/>' + glasses +
-      '<path d="M4.2 14 q0 7 3.8 8 q3.8 -1 3.8 -8 q-1.5 2.5 -3.8 2.5 q-2.3 0 -3.8 -2.5Z" fill="#F4F0E6"/>' +
+      face(who) +
       '<path d="M3 9 L9 1 L13 9Z" fill="' + red + '"/><circle cx="9" cy="1" r="1.8" fill="#F4F0E6"/><rect x="2" y="8" width="12" height="3" rx="1.5" fill="#F4F0E6"/>';
+  }
+  /* The two faces, drawn from a photo of us. Head centred at (8, 15), under the hat brim (y 8 to 11).
+     f: light brown hair, blue eyes, short stubble. h: dark hair, dark rectangular glasses, full dark beard. */
+  var LOOK = {
+    f: { skin: '#F1CDB0', hair: '#8A5F3E', beard: '#94673F', eyes: '#3F6A8C', stubble: true },
+    h: { skin: '#E3B48E', hair: '#2A1E18', beard: '#2B1F18', eyes: '#4A3222', glasses: true }
+  };
+  function face(who) {
+    var L = LOOK[who], ink = '#1B1608';
+    var beard = L.stubble
+      ? '<path d="M3.3 15.2 q0 6.6 4.7 6.6 q4.7 0 4.7 -6.6 q-.5 2.6 -1.9 3.3 q-2.8 -1.4 -5.6 0 q-1.4 -.7 -1.9 -3.3Z" fill="' + L.beard + '" opacity=".85"/>'
+      : '<path d="M3 14.4 q0 7.8 5 7.8 q5 0 5 -7.8 q-.6 3 -2 3.7 q-3 -1.5 -6 0 q-1.4 -.7 -2 -3.7Z" fill="' + L.beard + '"/>';
+    var eyes = '<circle cx="6" cy="13.7" r=".65" fill="' + L.eyes + '"/><circle cx="10" cy="13.7" r=".65" fill="' + L.eyes + '"/>' +
+      '<circle cx="6.2" cy="13.5" r=".2" fill="#fff"/><circle cx="10.2" cy="13.5" r=".2" fill="#fff"/>';
+    var brows = '<path d="M4.9 12.2 q1.1 -.6 2.2 -.1 M8.9 12.1 q1.1 -.5 2.2 .1" stroke="' + L.hair + '" stroke-width=".55" stroke-linecap="round" fill="none"/>';
+    var glasses = L.glasses
+      ? '<g fill="none" stroke="' + ink + '" stroke-width=".7"><rect x="4.2" y="12.5" width="3.4" height="2.5" rx=".6"/><rect x="8.4" y="12.5" width="3.4" height="2.5" rx=".6"/><path d="M7.6 13.3 h.8 M4.2 13.2 l-1 -.3 M11.8 13.2 l1 -.3"/></g>'
+      : '';
+    return '<ellipse cx="8" cy="12.6" rx="5.7" ry="4.4" fill="' + L.hair + '"/>' +
+      '<circle cx="2.7" cy="15" r="1.2" fill="' + L.skin + '"/><circle cx="13.3" cy="15" r="1.2" fill="' + L.skin + '"/>' +
+      '<ellipse cx="8" cy="15.2" rx="5" ry="5.9" fill="' + L.skin + '"/>' +
+      beard +
+      '<path d="M5.6 18 q2.4 -1.1 4.8 0" stroke="' + L.beard + '" stroke-width="1" stroke-linecap="round" fill="none"/>' +
+      '<path d="M6 18.4 q2 2 4 0Z" fill="#fff" stroke="#8A3A30" stroke-width=".35"/>' +
+      '<path d="M8 14.4 q.5 1.4 -.4 1.9" stroke="#B9876A" stroke-width=".45" stroke-linecap="round" fill="none"/>' +
+      '<circle cx="4.6" cy="16.4" r=".9" fill="#E58A7A" opacity=".35"/><circle cx="11.4" cy="16.4" r=".9" fill="#E58A7A" opacity=".35"/>' +
+      eyes + brows + glasses;
   }
   // A Santa standing with feet at (x, ground), scale s (Henrik is drawn 12% bigger). extra: drawn on top, in the same units (e.g. a gift).
   function who(id, x, ground, s, pose, extra) {
@@ -306,7 +338,7 @@
       '<polygon fill="#EBCB7C" points="160,10 162,16 168,18 162,20 160,26 158,20 152,18 158,16"/>' +
       '<rect x="244" y="30" width="44" height="54" fill="#12233A"/><path d="M266 30 v54 M244 57 h44" stroke="#E8DCC8" stroke-width="3" fill="none"/>' +
       dots([[254,40],[278,48],[258,70],[280,74]], 1.5, '#F3F7FB') +
-      who('f', 64, 121, 1.1) + who('h', 262, 121, 1.1, 'wave'),
+      who('f', 64, 121, 1.1) + who('h', 82, 121, 1.1, 'wave'),
     crib:
       '<rect width="320" height="140" fill="#34191A"/>' +
       '<rect y="118" width="320" height="22" fill="#B58A3C"/>' +
@@ -323,7 +355,7 @@
       '<rect width="320" height="140" fill="#403320"/>' +
       '<rect x="232" y="18" width="52" height="60" fill="#12233A"/><path d="M258 18 v60 M232 48 h52" stroke="#7A5A36" stroke-width="3" fill="none"/>' +
       dots([[244,30],[272,36],[246,64],[270,66]], 1.5, '#F3F7FB') +
-      who('f', 92, 116, 1.1) + who('h', 201, 116, 1.1, 'wave') +
+      who('f', 86, 116, 1.1) + who('h', 104, 116, 1.1, 'wave') +
       '<rect y="106" width="320" height="34" fill="#7A5A36"/>' +
       '<path d="M20 106 h280 v10 q-140 10 -280 0Z" fill="#E2574C"/>' +
       '<ellipse cx="160" cy="108" rx="58" ry="8" fill="#F4F0E6"/>' +
@@ -336,7 +368,7 @@
       '<rect width="320" height="140" fill="#2E2416"/>' +
       '<rect y="110" width="320" height="30" fill="#1A140B"/>' +
       '<path d="M124 110 q4 -8 10 0 q4 -8 10 0 q4 -8 10 0 q4 -8 10 0 q4 -8 10 0 q4 -8 10 0 q4 -8 10 0Z" fill="#5A8CC8"/>' +
-      who('f', 74, 111, 1.1) + who('h', 228, 111, 1.1) +
+      who('f', 58, 111, 1.1) + who('h', 76, 111, 1.1) +
       '<rect x="112" y="60" width="96" height="46" rx="8" fill="#B9C2C9"/>' +
       '<rect x="98" y="70" width="16" height="8" rx="4" fill="#8E989F"/><rect x="206" y="70" width="16" height="8" rx="4" fill="#8E989F"/>' +
       '<ellipse cx="160" cy="63" rx="42" ry="5" fill="#8A5A3A"/>' +
@@ -354,12 +386,16 @@
       '<rect x="60" y="98" width="38" height="26" fill="#E2574C"/><path d="M79 98 v26 M60 110 h38" stroke="#EBCB7C" stroke-width="3" fill="none"/>' +
       '<rect x="222" y="104" width="30" height="20" fill="#3F6FA8"/><path d="M237 104 v20" stroke="#F4F0E6" stroke-width="3" fill="none"/>' +
       '<rect x="256" y="114" width="40" height="10" rx="2" fill="#F4F0E6"/><path d="M262 114 v10 M270 114 v10 M278 114 v10 M286 114 v10" stroke="#E3B45A" stroke-width="1.5" fill="none"/>' +
-      who('h', 299, 123, 1.1, 'wave') +
+      who('h', 40, 123, 1.1, 'wave') +
       who('f', 16, 123, 1.1, 'up', '<rect x="-5" y="-13" width="26" height="18" fill="#EBCB7C"/><path d="M8 -13 v18 M-5 -4 h26" stroke="#E2574C" stroke-width="3" fill="none"/>')
   };
   function svg(inner) {
-    return '<svg viewBox="0 0 320 140" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + inner + '</svg>';
+    return '<svg viewBox="0 0 320 140" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+inner + '</svg>';
   }
+  // Where the two faces are in each picture: the close-up after an answer zooms there.
+  var FACES = { lapland: [213, 97], flight: [148, 57], roof: [165, 48], chimney: [159, 45], hearth: [82, 101],
+    crib: [26, 101], table: [104, 96], pot: [76, 91], tree: [37, 103] };
   function picture(key) { return key === 'door' ? DOOR : svg(ART[key]); }
   var calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -594,6 +630,38 @@
     paintLights();
   }
 
+  // Zoom on the Santas' faces; mood 'yay' (they jump) or 'meh' (they shake their heads), word floats above them.
+  function closeUp(key, mood, word) {
+    var f = FACES[key], pic = art.querySelector('svg');
+    if (!f || !pic) return;
+    // Scale around the top-left corner, then slide so the faces sit in the middle (never past the picture's edges).
+    var Z = 2.6;
+    var tx = Math.max(-(Z - 1) * 100, Math.min(0, (160 - Z * f[0]) / 320 * 100));
+    var ty = Math.max(-(Z - 1) * 100, Math.min(0, (76 - Z * f[1]) / 140 * 100));
+    pic.style.transformOrigin = '0 0';
+    pic.dataset.zoom = 'translate(' + tx.toFixed(2) + '%, ' + ty.toFixed(2) + '%) scale(' + Z + ')';
+    var t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    t.setAttribute('class', 'say');
+    t.setAttribute('x', f[0] - 8);
+    t.setAttribute('y', f[1] - 13);
+    t.textContent = word;
+    pic.appendChild(t);
+    void art.offsetWidth;
+    pic.style.transform = pic.dataset.zoom;
+    art.classList.add(mood);
+  }
+  // Back to the whole picture; then() runs once the zoom-out is done.
+  function wideShot(then) {
+    var pic = art.querySelector('svg');
+    var was = !!(pic && pic.style.transform);
+    art.classList.remove('yay', 'meh');
+    if (pic) pic.style.transform = '';
+    setTimeout(function () {
+      if (pic) { pic.style.transformOrigin = ''; var t = pic.querySelector('.say'); if (t) t.remove(); }
+      then();
+    }, was && !calm ? 750 : 0);
+  }
+
   function answer(n) {
     var s = STOPS[i], ok = n === s.a;
     results.push(ok);
@@ -607,15 +675,18 @@
     fact.appendChild(document.createTextNode(s.o[s.a] + '.'));
     stage.appendChild(fact);
 
-    if (s.exit) { art.className = 'art a-' + s.exit; art.innerHTML = picture(s.exit); }
-    // The next button plays the scene's little animation, then moves on.
+    closeUp(s.art, ok ? 'yay' : 'meh', ok ? 'Bravo!' : 'Ops!');
+    // The next button zooms back out, plays the scene's little animation, then moves on.
     var next = el('button', 'btn next', s.action + ' →');
     next.type = 'button';
     next.id = 'next';
     next.addEventListener('click', function () {
       next.disabled = true;
-      art.classList.add('go');
-      setTimeout(function () { i++; if (i < TOTAL) ask(); else finish(); }, calm ? 0 : 1500);
+      wideShot(function () {
+        if (s.exit) { art.className = 'art a-' + s.exit; art.innerHTML = picture(s.exit); void art.offsetWidth; }
+        art.classList.add('go');
+        setTimeout(function () { i++; if (i < TOTAL) ask(); else finish(); }, calm ? 0 : 1500);
+      });
     });
     stage.appendChild(next);
     paintLights();
@@ -633,6 +704,7 @@
     var end = el('div', 'end');
     end.appendChild(el('p', 'story', 'Regalo consegnato. Risali dal camino: fuori nevica ancora.'));
     end.appendChild(el('h2', 'merry', 'Buon Natale da Henrik e Fabrizio!'));
+    setTimeout(function () { if (mine === round) closeUp('roof', 'yay', 'Auguri!'); }, calm ? 0 : 900);
     end.appendChild(el('p', 'count', 'Il risultato di ' + player));
     end.appendChild(el('p', 'score', score + ' / ' + TOTAL));
     end.appendChild(el('p', 'verdict', v.t));

@@ -28,6 +28,7 @@ The script creates a tab called `Punteggi` on the first score.
 3. Quiz: `https://<you>.github.io/<repo>/` · Scoreboard: `https://<you>.github.io/<repo>/classifica.html`
 
 ## Good to know
+- The two Santas are Henrik and Fabrizio, drawn in `face()` in `index.html` (hair, beard, eyes, glasses in `LOOK`). After each answer the picture zooms on them; the zoom spots are in `FACES`.
 - One row per phone: a second try only replaces the score if it's at least as good.
 - Names are capped at 24 characters, scores must be 0–10, and the script stops accepting new players after 200 rows.
 - To remove a player, delete their row in the sheet.
