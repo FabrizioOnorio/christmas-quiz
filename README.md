@@ -6,6 +6,7 @@ A static Christmas quiz for GitHub Pages, with a Google Sheet as the scoreboard.
 |---|---|
 | `index.html` | The quiz. Send this link to the family. |
 | `classifica.html` | The live scoreboard: podium, ranking, auto-refresh every 15 s. Good on a phone or on the TV. |
+| `share.png` | The picture chat apps show when the link is sent (with the English title in the `og:` tags of both pages). |
 | `config.js` | The only file to edit: the sheet URL, and whether the last page links to the scoreboard. |
 | `Code.gs` | The Apps Script that sits on the Google Sheet. Not served by Pages; it lives in Google. |
 
@@ -24,11 +25,11 @@ The script creates a tab called `Punteggi` on the first score.
 
 ### 2. The site
 1. Paste the URL into `config.js` → `sheetUrl`.
-2. Push the four files to a GitHub repo, then **Settings → Pages → Deploy from branch → main / root**.
+2. Push the five files to a GitHub repo, then **Settings → Pages → Deploy from branch → main / root**.
 3. Quiz: `https://<you>.github.io/<repo>/` · Scoreboard: `https://<you>.github.io/<repo>/classifica.html`
 
 ## Good to know
-- Two languages: players pick 🇮🇹 Italiano or 🇳🇴 Norsk on the first screen (remembered on the phone, shared with `classifica.html`). A flag in the top corner of both pages switches at any moment, mid-quiz included, without losing progress. Questions and words live in `STOPS`, `VERDICTS` and `TEXT` in `index.html`, each with an `it` and a `no` version; the right answer sits at the same place in both.
+- Two languages: players pick 🇮🇹 Italiano or 🇳🇴 Norsk on the first screen (remembered on the phone, shared with `classifica.html`). A flag switches at any moment (on the corner of the picture in the quiz, beside the numbers in the classifica), mid-quiz included, without losing progress. Questions and words live in `STOPS`, `VERDICTS` and `TEXT` in `index.html`, each with an `it` and a `no` version; the right answer sits at the same place in both.
 - The questions: eight both families can answer, one Norwegian (*Tre nøtter til Askepott*) and one Italian (panettone). Keep it at **10 questions**: the sheet script only accepts scores 0–10.
 - The two Santas are Henrik and Fabrizio, drawn in `face()` in `index.html` (hair, beard, eyes, glasses in `LOOK`). After each answer the picture zooms on them; the zoom spots are in `FACES`.
 - Each phone remembers where it is in the quiz: back, reload or a closed tab resumes at the same question (answers can't be changed), and a phone that finished opens on the first page again, with an empty name box and a button to the classifica (that button only shows once the phone has played). A finished name can't play again: the sheet remembers it, so another try needs a new name, or delete the row. `?nuovo` at the end of the link (e.g. `…/christmas-quiz/?nuovo`) wipes the phone's run completely.

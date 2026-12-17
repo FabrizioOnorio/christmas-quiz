@@ -3,7 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Il Quizzone di Natale</title>
+<title>Christmas Quiz</title>
+<!-- What a chat app shows when the link is sent: read without running the script, so it is in English for everyone. -->
+<meta name="description" content="Ten questions on a Christmas Eve delivery run with Henrik and Fabrizio. Which Christmas type are you?">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Christmas Quiz">
+<meta property="og:description" content="Ten questions on a Christmas Eve delivery run with Henrik and Fabrizio. Which Christmas type are you?">
+<meta property="og:url" content="https://fabrizioonorio.github.io/christmas-quiz/">
+<meta property="og:image" content="https://fabrizioonorio.github.io/christmas-quiz/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,700;1,6..96,500&family=Figtree:wght@400;500;600&display=swap">
 <style>
   /* Layout: one narrow column. Each question is a stop on an elf's delivery run: the ground colour, the picture and the next step change with the place. A string of ten lights keeps the score. */
@@ -41,12 +51,11 @@
     padding-right: max(16px, env(safe-area-inset-right, 0px));
     display: flex; flex-direction: column; gap: 24px;
   }
-  header { display: flex; flex-direction: column; gap: 18px; position: relative; }
-  header h1 { padding-right: 52px; }
-  .flag { position: absolute; top: 0; right: 0; appearance: none; font: inherit; font-size: 1.5rem; line-height: 1; cursor: pointer; background: transparent; border: 1.5px solid var(--ground-3); border-radius: 8px; padding: 6px 8px; }
+  /* The page name is only read aloud: on screen the room goes to the picture and the question. */
+  .sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* The language flag sits on the corner of the picture, so it takes no room of its own. */
+  .flag { position: absolute; z-index: 2; top: 8px; right: 8px; appearance: none; font: inherit; font-size: 1.25rem; line-height: 1; cursor: pointer; background: rgba(0, 0, 0, .4); border: 1.5px solid rgba(244, 240, 230, .3); border-radius: 8px; padding: 5px 7px; }
   .flag:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-  h1 { font-family: var(--display); font-weight: 700; font-size: clamp(1.7rem, 7vw, 2.4rem); line-height: 1.05; margin: 0; text-wrap: balance; }
-  h1 em { font-weight: 500; color: var(--gold); }
 
   .lights { display: flex; justify-content: space-between; align-items: flex-start; border-top: 2px solid var(--wire); padding: 0 4px; margin: 0; list-style: none; }
   .lights li { width: 16px; height: 22px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; margin-top: 5px; position: relative; background: var(--ground-3); }
@@ -55,7 +64,7 @@
   .lights li.ok { background: #4CC38A; box-shadow: 0 0 14px 3px rgba(76, 195, 138, .55); } /* right answer: green */
   .lights li.no { background: var(--red); box-shadow: 0 0 12px 2px rgba(226, 87, 76, .45); } /* wrong answer: red */
 
-  #scene { display: flex; flex-direction: column; gap: 20px; }
+  #scene { display: flex; flex-direction: column; gap: 20px; position: relative; }
   .art { aspect-ratio: 320 / 214; /* = the svg viewBox, see TOP in the script */ max-width: 100%; border-radius: 6px; overflow: hidden; background: var(--wire); }
   .art svg { display: block; width: 100%; height: 100%; }
   .art { position: relative; }
@@ -109,8 +118,10 @@
 
   .count { font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--soft); font-weight: 600; margin: 0; }
   .count b { color: var(--gold); font-weight: 600; }
-  .story { margin: 0; max-width: 54ch; font-family: var(--display); font-style: italic; font-size: 1.15rem; line-height: 1.4; color: var(--cream); }
-  .q { font-family: var(--display); font-weight: 500; font-size: clamp(1.35rem, 5vw, 1.7rem); line-height: 1.25; margin: 0; text-wrap: balance; }
+  .story { margin: 0; max-width: 40ch; font-weight: 600; font-size: clamp(1.3rem, 5.4vw, 1.55rem); line-height: 1.3; color: var(--cream); text-wrap: pretty; }
+  .story.big { font-size: clamp(1.6rem, 7vw, 2rem); line-height: 1.2; } /* the last page: the present is delivered */
+  .q { font-weight: 600; font-size: clamp(1.35rem, 5vw, 1.7rem); line-height: 1.25; margin: 0; text-wrap: balance; }
+  .q.small { font-size: 1.15rem; } /* the name question on the first page: the story above it leads */
   #stage { display: flex; flex-direction: column; gap: 16px; }
   .lead { margin: 0; max-width: 52ch; color: var(--soft); }
 
@@ -133,7 +144,10 @@
   .opt:focus-visible, .btn:focus-visible, .text:focus-visible, .ghost:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
   .fact { margin: 0; max-width: 58ch; font-size: 1.3rem; line-height: 1.35; }
-  .fact b { color: var(--gold); font-weight: 600; }
+  .fact b { font-weight: 600; }
+  .fact b.ok { color: #4CC38A; }
+  .fact b.no { color: var(--red); }
+  .fact b.is { color: var(--gold); }
   .btn { appearance: none; font: inherit; font-weight: 600; cursor: pointer; color: #1B1608; background: var(--gold); border: 0; border-radius: 6px; padding: 12px 22px; text-decoration: none; display: inline-block; }
   .btn:disabled { opacity: .6; cursor: default; }
   .langs { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -143,7 +157,8 @@
 
   .end { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
   .score { font-family: var(--display); font-weight: 700; font-size: clamp(3.4rem, 16vw, 5rem); line-height: 1; color: var(--gold); font-variant-numeric: tabular-nums; margin: 0; }
-  .verdict { font-family: var(--display); font-style: italic; font-weight: 500; font-size: clamp(1.5rem, 6vw, 2rem); line-height: 1.15; margin: 0; }
+  .verdict { font-weight: 600; font-size: clamp(1.5rem, 6vw, 2rem); line-height: 1.15; margin: 0; }
+  .tally { align-self: stretch; display: flex; flex-direction: column; gap: 10px; background: var(--ground-2); border: 1.5px solid var(--ground-3); border-radius: 8px; padding: 18px 18px 20px; }
   .send { align-self: stretch; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; background: var(--ground-2); border-radius: 6px; padding: 14px 16px; }
   .send p { margin: 0; color: var(--soft); font-size: 0.9rem; }
   .send .result { color: var(--cream); font-size: 1rem; font-weight: 600; user-select: all; overflow-wrap: anywhere; }
@@ -190,11 +205,11 @@
 <canvas id="snow" aria-hidden="true"></canvas>
 <div class="page">
   <header>
-    <button class="flag" id="flag" type="button"></button>
-    <h1>Il Quizzone <em>di Natale</em></h1>
+    <h1 class="sr">Il Quizzone di Natale</h1>
     <ol class="lights" id="lights" aria-label="Punteggio"></ol>
   </header>
   <div id="scene">
+    <button class="flag" id="flag" type="button"></button>
     <div class="art" id="art"></div>
     <main id="stage" aria-live="polite"></main>
   </div>
@@ -237,8 +252,8 @@
   /* The two faces, drawn from a photo of us. Head centred at (8, 15), under the hat brim (y 8 to 11).
      f: light brown hair, blue eyes, short stubble. h: dark hair, dark rectangular glasses, full dark beard. */
   var LOOK = {
-    f: { skin: '#F1CDB0', hair: '#8A5F3E', beard: '#94673F', eyes: '#3F6A8C', stubble: true },
-    h: { skin: '#E3B48E', hair: '#2A1E18', beard: '#2B1F18', eyes: '#4A3222', glasses: true }
+    f: { skin: '#EFC9AA', hair: '#8A5F3E', beard: '#94673F', eyes: '#3F6A8C', stubble: true },
+    h: { skin: '#EFC9AA', hair: '#2A1E18', beard: '#2B1F18', eyes: '#4A3222', glasses: true }
   };
   function face(who) {
     var L = LOOK[who], ink = '#1B1608';
@@ -476,23 +491,23 @@ inner + '</svg>';
 
   /* ---- Words on the page, in both languages ---- */
   var TEXT = {
-    it: { title: 'Il Quizzone <em>di Natale</em>', plain: 'Il Quizzone di Natale', html: 'it', lights: 'Punteggio',
+    it: { plain: 'Il Quizzone di Natale', html: 'it', lights: 'Punteggio',
       eve: 'Vigilia di Natale', intro: "Quest'anno i Babbi Natale sono Henrik e Fabrizio, e c'è un ultimo regalo da consegnare. Tu sei l'elfo/elfa che li aiuta.",
       askName: 'Come ti chiami?', namePh: 'Il tuo nome', go: 'Parti', wait: 'Un attimo…',
       taken: function (v) { return '«' + v + '» ha già giocato. Ognuno gioca una volta sola: se sei un’altra persona, scrivi un nome diverso.'; },
       lead: 'Dieci tappe, una domanda per tappa. Alla fine scopri che tipo natalizio sei.',
       step: function (n, t) { return 'Tappa ' + n + ' di ' + t + ' · '; }, stepMark: function (n, ok) { return 'Tappa ' + n + ': ' + (ok ? 'giusta' : 'sbagliata'); },
-      right: 'Giusto: ', wrong: 'Sbagliato. La risposta giusta: ', yay: 'Bene!', meh: 'Ops!', cheers: 'Auguri!',
+      right: 'Giusto: ', wrong: 'Sbagliato.', answerIs: 'La risposta giusta: ', yay: 'Bene!', meh: 'Ops!', cheers: 'Auguri!',
       endStory: 'Regalo consegnato. Risali dal camino: fuori nevica ancora.', merry: 'Buon Natale da Henrik e Fabrizio!',
       sendTo: 'Manda il risultato a Fabrizio per entrare in classifica:', at: ' al Quizzone di Natale (',
       copy: 'Copia', copied: 'Copiato', selected: 'Selezionato: copialo', toBoard: 'Vai alla classifica' },
-    no: { title: 'Den store <em>julequizen</em>', plain: 'Den store julequizen', html: 'nb', lights: 'Poeng',
+    no: { plain: 'Den store julequizen', html: 'nb', lights: 'Poeng',
       eve: 'Julaften', intro: 'I år er Henrik og Fabrizio julenisser, og det er én siste gave igjen å levere. Du er hjelpenissen deres.',
       askName: 'Hva heter du?', namePh: 'Navnet ditt', go: 'Start', wait: 'Et øyeblikk …',
       taken: function (v) { return '«' + v + '» har allerede spilt. Alle spiller bare én gang: er du en annen person, skriv et annet navn.'; },
       lead: 'Ti stopp, ett spørsmål per stopp. Til slutt får du vite hvilken juletype du er.',
       step: function (n, t) { return 'Stopp ' + n + ' av ' + t + ' · '; }, stepMark: function (n, ok) { return 'Stopp ' + n + ': ' + (ok ? 'riktig' : 'feil'); },
-      right: 'Riktig: ', wrong: 'Feil. Riktig svar: ', yay: 'Bra!', meh: 'Oi!', cheers: 'God jul!',
+      right: 'Riktig: ', wrong: 'Feil.', answerIs: 'Riktig svar: ', yay: 'Bra!', meh: 'Oi!', cheers: 'God jul!',
       endStory: 'Gaven er levert. Du klatrer opp pipa igjen: ute snør det fortsatt.', merry: 'God jul fra Henrik og Fabrizio!',
       sendTo: 'Send resultatet til Fabrizio for å komme med på listen:', at: ' på julequizen (',
       copy: 'Kopier', copied: 'Kopiert', selected: 'Markert: kopier det', toBoard: 'Se resultatlisten' }
@@ -510,7 +525,7 @@ inner + '</svg>';
     try { localStorage.setItem(LANG_KEY, v); } catch (e) {}
     document.documentElement.lang = tx().html;
     document.title = tx().plain;
-    document.querySelector('h1').innerHTML = tx().title;
+    document.querySelector('h1').textContent = tx().plain;
     lights.setAttribute('aria-label', tx().lights);
     var flag = document.getElementById('flag');
     flag.textContent = lang === 'it' ? '🇳🇴' : '🇮🇹';
@@ -618,6 +633,7 @@ inner + '</svg>';
     playing = false; view = 'start';
     setLang(lang);
     setScene('night', 'lapland', 'fade', true, false);
+    closeUp('lapland');
     renderStart('');
     paintLights();
   }
@@ -642,7 +658,7 @@ inner + '</svg>';
     stage.appendChild(pick);
     stage.appendChild(el('p', 'count', T.eve));
     stage.appendChild(el('p', 'story', T.intro));
-    stage.appendChild(el('h2', 'q', T.askName));
+    stage.appendChild(el('h2', 'q small', T.askName));
     var form = el('form', 'row');
     form.autocomplete = 'off';
     var input = el('input', 'text');
@@ -683,16 +699,23 @@ inner + '</svg>';
     }
   }
 
-  function begin() { i = 0; results = []; ending = null; playing = true; ask(); }
+  // The first page is a close-up of the two of us: pull back to the whole scene, then the first question.
+  function begin() {
+    if (playing) return;
+    i = 0; results = []; ending = null; playing = true;
+    wideShot(function () { ask(true); });
+  }
 
   // What is on screen, so the flag can redraw it in the other language: 'start', 'ask', 'answer' or 'end'.
   var view = 'start', picked = -1, moving = false, ending = null;
 
-  function ask() {
+  // stay: the picture is already on screen (the first page shows the first stop), so it is not drawn again.
+  function ask(stay) {
     var s = STOPS[i];
     view = 'ask'; moving = false;
     saveRun();
-    setScene(s.theme, s.art, s.enter, s.snow, true);
+    if (stay) { try { window.scrollTo(0, 0); } catch (e) {} }
+    else setScene(s.theme, s.art, s.enter, s.snow, true);
     renderAsk();
     paintLights();
   }
@@ -718,9 +741,11 @@ inner + '</svg>';
   }
 
   // Zoom on the Santas' faces; mood 'yay' (they jump) or 'meh' (they shake their heads), word floats above them.
+  // Without a mood: only the zoom, in place at once. That is how the first page opens.
   function closeUp(key, mood, word) {
     var f = FACES[key], pic = art.querySelector('svg');
     if (!f || !pic) return;
+    if (!mood) pic.style.transition = 'none';
     // Scale around the top-left corner, then slide so the faces sit in the middle (never past the picture's edges).
     var Z = 2.6;
     var tx = Math.max(-(Z - 1) * 100, Math.min(0, (160 - Z * f[0]) / 320 * 100));
@@ -729,15 +754,18 @@ inner + '</svg>';
     var ty = Math.max(-(Z - 1) * 100, Math.min(0, (H / 2 + 6 - Z * (f[1] - TOP)) / H * 100));
     pic.style.transformOrigin = '0 0';
     pic.dataset.zoom = 'translate(' + tx.toFixed(2) + '%, ' + ty.toFixed(2) + '%) scale(' + Z + ')';
-    var t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-    t.setAttribute('class', 'say');
-    t.setAttribute('x', f[0] - 8);
-    t.setAttribute('y', f[1] - 13);
-    t.textContent = word;
-    pic.appendChild(t);
+    if (mood) {
+      var t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      t.setAttribute('class', 'say');
+      t.setAttribute('x', f[0] - 8);
+      t.setAttribute('y', f[1] - 13);
+      t.textContent = word;
+      pic.appendChild(t);
+    }
     void art.offsetWidth;
     pic.style.transform = pic.dataset.zoom;
-    art.classList.add(mood);
+    if (mood) art.classList.add(mood);
+    else { void art.offsetWidth; pic.style.transition = ''; }
   }
   // Back to the whole picture; then() runs once the zoom-out is done.
   function wideShot(then) {
@@ -773,8 +801,10 @@ inner + '</svg>';
     count.appendChild(el('b', null, L.place));
     stage.appendChild(count);
     var fact = el('p', 'fact');
-    fact.appendChild(el('b', null, ok ? T.right : T.wrong));
-    fact.appendChild(document.createTextNode(L.o[s.a] + '.'));
+    // Right: green, with the answer beside it. Wrong: red, with the right answer on a line of its own. The answer itself is gold.
+    fact.appendChild(el('b', ok ? 'ok' : 'no', ok ? T.right : T.wrong));
+    if (!ok) { fact.appendChild(el('br')); fact.appendChild(document.createTextNode(T.answerIs)); }
+    fact.appendChild(el('b', 'is', L.o[s.a] + '.'));
     stage.appendChild(fact);
     var say = art.querySelector('.say');
     if (say) say.textContent = ok ? T.yay : T.meh;
@@ -857,10 +887,13 @@ inner + '</svg>';
     var T = tx(), score = ending.score, v = verdictFor(score);
     stage.textContent = '';
     var end = el('div', 'end');
-    end.appendChild(el('p', 'story', T.endStory));
+    end.appendChild(el('p', 'story big', T.endStory));
     end.appendChild(el('h2', 'merry', T.merry));
-    end.appendChild(el('p', 'score', score + ' / ' + TOTAL));
-    end.appendChild(el('p', 'verdict', v.t));
+    // The score and the title it earns, in one box so they read as one result.
+    var tally = el('div', 'tally');
+    tally.appendChild(el('p', 'score', score + ' / ' + TOTAL));
+    tally.appendChild(el('p', 'verdict', v.t));
+    end.appendChild(tally);
     var say = art.querySelector('.say');
     if (say) say.textContent = T.cheers;
 
@@ -896,7 +929,7 @@ inner + '</svg>';
     stage.appendChild(end);
   }
 
-  // The flag in the corner: the same screen, in the other language.
+  // The flag on the picture: the same screen, in the other language.
   function switchLang() {
     var focused = document.activeElement && document.activeElement.id;
     setLang(lang === 'it' ? 'no' : 'it');
