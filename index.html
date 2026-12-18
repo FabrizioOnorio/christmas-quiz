@@ -160,9 +160,11 @@
   #scene.solo { display: flex; }
   .cardpage { display: flex; flex-flow: row wrap; justify-content: center; align-items: stretch; gap: 16px; padding-top: 44px; /* room for the flag */ }
   .cardpage .send { flex: 1 1 100%; }
-  /* The card with its save button under it. */
-  .cardcol { width: min(100%, 23rem); display: flex; flex-direction: column; align-items: center; gap: 12px; }
-  .cardcol .card { width: 100%; }
+  /* Under the card, pinned to the bottom like the next button: save the card, and on to the classifica, side by side. */
+  .next.pair { display: flex; gap: 10px; padding: 0; box-shadow: none; }
+  .next.pair > * { flex: 1 1 0; min-width: 0; box-sizing: border-box; padding: 15px 10px; text-align: center; font-size: 1rem; font-weight: 600; box-shadow: 0 6px 24px rgba(0, 0, 0, .45); }
+  .next.pair .ghost { background: var(--ground-2); border-color: var(--gold); display: flex; align-items: center; justify-content: center; gap: .45em; }
+  .next.pair svg { width: 1.15em; height: 1.15em; flex: none; }
   .card { --frame: var(--gold); position: relative; overflow: hidden; box-sizing: border-box; width: min(100%, 23rem);
     display: flex; flex-direction: column; gap: .6rem; padding: .7rem .8rem .8rem;
     background: #F4F0E6; color: #1B1608; border: .65rem solid var(--frame); border-radius: 1.1rem;
@@ -612,7 +614,7 @@ inner + '</svg>';
       endStory: 'Regalo consegnato. Grazie mille per l’aiuto!', merry: 'Buon Natale da Henrik e Fabrizio!',
       sendTo: 'Manda il risultato a Fabrizio per entrare in classifica:', at: ' al Quizzone di Natale (',
       copy: 'Copia', copied: 'Copiato', selected: 'Selezionato: copialo', toBoard: 'Vai alla classifica',
-      seeResult: 'Scopri il tuo risultato', type: 'Tipo natalizio', myCard: 'Rivedi la tua carta', by: 'Henrik e Fabrizio', points: 'Punti', save: 'Salva la carta', file: 'carta-quizzone-di-natale' },
+      seeResult: 'Scopri il tuo risultato', type: 'Tipo natalizio', myCard: 'Rivedi la tua carta', by: 'Henrik e Fabrizio', points: 'Punti', save: 'Scarica', board: 'Classifica', file: 'carta-quizzone-di-natale' },
     no: { plain: 'Den store julequizen', html: 'nb', lights: 'Poeng',
       eve: 'Julaften', intro: 'I år er Henrik og Fabrizio julenisser, og det er én siste gave igjen å levere. Du er hjelpenissen deres.',
       askName: 'Hva heter du?', namePh: 'Navnet ditt', go: 'Start', wait: 'Et øyeblikk …',
@@ -622,7 +624,7 @@ inner + '</svg>';
       endStory: 'Gaven er levert. Tusen takk for hjelpen!', merry: 'God jul fra Henrik og Fabrizio!',
       sendTo: 'Send resultatet til Fabrizio for å komme med på listen:', at: ' på julequizen (',
       copy: 'Kopier', copied: 'Kopiert', selected: 'Markert: kopier det', toBoard: 'Se resultatlisten',
-      seeResult: 'Se resultatet ditt', type: 'Juletype', myCard: 'Se kortet ditt igjen', by: 'Henrik og Fabrizio', points: 'Poeng', save: 'Lagre kortet', file: 'julequiz-kort' }
+      seeResult: 'Se resultatet ditt', type: 'Juletype', myCard: 'Se kortet ditt igjen', by: 'Henrik og Fabrizio', points: 'Poeng', save: 'Last ned', board: 'Resultatliste', file: 'julequiz-kort' }
   };
   var LANG_KEY = 'quizzone-lingua';
   var lang = (function () {
@@ -1207,17 +1209,16 @@ inner + '</svg>';
     var T = tx(), score = ending.score, v = verdictFor(score);
     stage.textContent = '';
     var end = el('div', 'cardpage');
-    var col = el('div', 'cardcol');
     var card = cardFor(ending.name, score);
     card.id = 'card';
-    col.appendChild(card);
+    end.appendChild(card);
     // The picture is drawn now, so the button can hand it over at once (a phone only opens its share sheet straight after a tap).
     var shot = cardImage(ending.name, score);
-    var save = el('button', 'ghost', T.save);
+    var save = el('button', 'ghost');
     save.type = 'button'; save.id = 'save-card';
+    save.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10M5.5 9 10 13.5 14.5 9M4 16.5h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    save.appendChild(document.createTextNode(T.save));
     save.addEventListener('click', function () { shot.then(function (blob) { if (blob) giveImage(blob, T.file + '.png'); }); });
-    col.appendChild(save);
-    end.appendChild(col);
 
     // If the score could not reach the sheet: a line to copy and send.
     if (ending.saved === 'fail' || ending.saved === 'none') {
@@ -1241,15 +1242,18 @@ inner + '</svg>';
     }
 
     stage.appendChild(end);
-    // The ranking itself lives on classifica.html: the next button goes there.
+    // Pinned to the bottom: save the card and, beside it, the way to the ranking (which lives on classifica.html).
     dropNext();
+    var bar = el('div', 'next pair');
+    bar.appendChild(save);
     if (HAS_SHEET && SHOW_RANKING) {
-      var toBoard = el('a', 'btn next', T.toBoard + ' →');
+      var toBoard = el('a', 'btn', T.board + ' →');
       toBoard.href = 'classifica.html';
       toBoard.id = 'to-board';
-      document.body.appendChild(toBoard);
-      document.body.classList.add('answering');
+      bar.appendChild(toBoard);
     }
+    document.body.appendChild(bar);
+    document.body.classList.add('answering');
   }
 
   // The flag on the picture: the same screen, in the other language.
