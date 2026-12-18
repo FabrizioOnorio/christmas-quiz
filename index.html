@@ -60,9 +60,9 @@
   .flag.sound { right: auto; left: 8px; }
 
   .lights { display: flex; justify-content: space-between; align-items: flex-start; border-top: 2px solid var(--wire); padding: 0 4px; margin: 0; list-style: none; }
-  .lights li { width: 16px; height: 22px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; margin-top: 5px; position: relative; background: var(--ground-3); }
+  .lights li { width: 16px; height: 22px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; margin-top: 5px; position: relative; background: var(--ground-3); background: color-mix(in srgb, var(--gold) 50%, var(--ground)); } /* not reached yet: a dim warm bulb */
   .lights li::before { content: ""; position: absolute; left: 5px; top: -6px; width: 6px; height: 6px; background: var(--wire); border-radius: 1px; }
-  .lights li.now { background: var(--cream); }
+  .lights li.now { background: #FFF1C4; box-shadow: 0 0 14px 3px rgba(235, 203, 124, .6); } /* this question: lit */
   .lights li.ok { background: #4CC38A; box-shadow: 0 0 14px 3px rgba(76, 195, 138, .55); } /* right answer: green */
   .lights li.no { background: var(--red); box-shadow: 0 0 12px 2px rgba(226, 87, 76, .45); } /* wrong answer: red */
 
@@ -822,8 +822,7 @@ inner + '</svg>';
     playing = false; view = 'start';
     setLang(lang);
     setScene('night', 'lapland', 'fade', true, false);
-    // The first page has no string of lights (it comes on with the first question) and no flag on the picture (the language is picked just below).
-    lights.parentNode.hidden = true;
+    // The first page has no flag on the picture: the language is picked just below.
     document.getElementById('flag').hidden = true;
     closeUp('lapland');
     renderStart('');
@@ -921,7 +920,6 @@ inner + '</svg>';
   function begin() {
     if (playing) return;
     i = 0; results = []; ending = null; playing = true;
-    lights.parentNode.hidden = false;
     document.getElementById('flag').hidden = false;
     sound.play('lapland');
     wideShot(function () { ask(true); });
