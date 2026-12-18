@@ -163,6 +163,11 @@
   #scene.solo { display: flex; }
   .cardpage { display: flex; flex-flow: row wrap; justify-content: center; align-items: stretch; gap: 16px; padding-top: 44px; /* room for the flag */ }
   .cardpage .send { flex: 1 1 100%; }
+  /* in the collection: a card and, under it, the button that saves it */
+  .cardslot { width: min(100%, 23rem); display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+  .cardslot .card { width: 100%; flex: 1 1 auto; }
+  .ghost.save { display: flex; align-items: center; justify-content: center; gap: .45em; padding: 12px 10px; font-size: 1rem; font-weight: 600; background: var(--ground-2); border-color: var(--gold); }
+  .ghost.save svg { width: 1.15em; height: 1.15em; flex: none; }
   /* Under the card, pinned to the bottom like the next button: save the card, and on to the classifica, side by side. */
   .next.pair { display: flex; gap: 10px; padding: 0; box-shadow: none; }
   .next.pair > * { flex: 1 1 0; min-width: 0; box-sizing: border-box; padding: 15px 10px; text-align: center; font-size: 1rem; font-weight: 600; box-shadow: 0 6px 24px rgba(0, 0, 0, .45); }
@@ -226,6 +231,7 @@
     .next { width: min(36rem, calc(100% - 32px)); padding: 1rem 1.4rem; }
     body.answering .page { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px)); }
     .cardpage { padding-top: 0; }
+    .cardpage.many { padding-top: 3rem; } /* a row of cards reaches the corner where the flag sits */
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -654,7 +660,7 @@ inner + '</svg>';
       copy: 'Copia', copied: 'Copiato', selected: 'Selezionato: copialo', toBoard: 'Vai alla classifica',
       seeResult: 'Scopri il tuo risultato', type: 'Tipo natalizio', myCard: 'Rivedi la tua carta', by: 'Henrik e Fabrizio', points: 'Punti', save: 'Scarica', board: 'Classifica', file: 'carta-quizzone-di-natale',
       which: 'Quale quiz?', grown: 'Grandi', kid: 'Bambini', kidTag: 'Quiz bambini',
-      myCards: 'Vedi le tue carte', tapCard: 'Tocca una carta per aprirla', back: 'Indietro' },
+      myCards: 'Vedi le tue carte', back: 'Indietro' },
     no: { plain: 'Den store julequizen', html: 'nb', lights: 'Poeng',
       eve: 'Julaften', intro: 'I år er Henrik og Fabrizio julenisser, og det er én siste gave igjen å levere. Du er hjelpenissen deres.',
       namePh: 'Navnet ditt', go: 'Start', wait: 'Et øyeblikk …',
@@ -666,7 +672,7 @@ inner + '</svg>';
       copy: 'Kopier', copied: 'Kopiert', selected: 'Markert: kopier det', toBoard: 'Se resultatlisten',
       seeResult: 'Se resultatet ditt', type: 'Juletype', myCard: 'Se kortet ditt igjen', by: 'Henrik og Fabrizio', points: 'Poeng', save: 'Last ned', board: 'Resultatliste', file: 'julequiz-kort',
       which: 'Hvilken quiz?', grown: 'Voksne', kid: 'Barn', kidTag: 'Barnequiz',
-      myCards: 'Se kortene dine', tapCard: 'Trykk på et kort for å åpne det', back: 'Tilbake' }
+      myCards: 'Se kortene dine', back: 'Tilbake' }
   };
   var LANG_KEY = 'quizzone-lingua';
   var lang = (function () {
@@ -1092,7 +1098,7 @@ inner + '</svg>';
     try { window.scrollTo(0, 0); } catch (e) {}
   }
 
-  // Every card this phone has collected, newest first. A tap opens one, where it can be saved.
+  // Every card this phone has collected, newest first, each with its save button. A tap on a card opens it on its own.
   function showCards() {
     view = 'cards';
     dropNext();
@@ -1110,8 +1116,7 @@ inner + '</svg>';
   function renderCards() {
     var T = tx();
     stage.textContent = '';
-    var wrap = el('div', 'cardpage');
-    wrap.appendChild(el('p', 'count', T.tapCard));
+    var wrap = el('div', 'cardpage many');
     loadCards().reverse().forEach(function (c, n) {
       var card = cardFor(c.name, c.score, c.kids);
       card.id = 'card-' + n; card.tabIndex = 0; card.setAttribute('role', 'button'); card.style.cursor = 'pointer';
@@ -1121,7 +1126,12 @@ inner + '</svg>';
       }
       card.addEventListener('click', open);
       card.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
-      wrap.appendChild(card);
+      // each card with its own save button under it
+      var slot = el('div', 'cardslot');
+      var save = saveButton(c.name, c.score, c.kids);
+      save.id = 'save-' + n;
+      slot.appendChild(card); slot.appendChild(save);
+      wrap.appendChild(slot);
     });
     stage.appendChild(wrap);
     dropNext();
@@ -1354,6 +1364,18 @@ inner + '</svg>';
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
   }
 
+  // The button that saves a card as a picture. The picture is drawn at once, so the button can hand it over straight away
+  // (a phone only opens its share sheet straight after a tap).
+  function saveButton(name, score, kids) {
+    var T = tx(), shot = cardImage(name, score, kids);
+    var save = el('button', 'ghost save');
+    save.type = 'button';
+    save.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10M5.5 9 10 13.5 14.5 9M4 16.5h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    save.appendChild(document.createTextNode(T.save));
+    save.addEventListener('click', function () { shot.then(function (blob) { if (blob) giveImage(blob, T.file + '.png'); }); });
+    return save;
+  }
+
   function renderCard() {
     var T = tx(), score = ending.score, v = verdictFor(score);
     stage.textContent = '';
@@ -1361,13 +1383,8 @@ inner + '</svg>';
     var card = cardFor(ending.name, score, ending.kids);
     card.id = 'card';
     end.appendChild(card);
-    // The picture is drawn now, so the button can hand it over at once (a phone only opens its share sheet straight after a tap).
-    var shot = cardImage(ending.name, score, ending.kids);
-    var save = el('button', 'ghost');
-    save.type = 'button'; save.id = 'save-card';
-    save.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10M5.5 9 10 13.5 14.5 9M4 16.5h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    save.appendChild(document.createTextNode(T.save));
-    save.addEventListener('click', function () { shot.then(function (blob) { if (blob) giveImage(blob, T.file + '.png'); }); });
+    var save = saveButton(ending.name, score, ending.kids);
+    save.id = 'save-card';
 
     // If the score could not reach the sheet: a line to copy and send.
     if (ending.saved === 'fail' || ending.saved === 'none') {
