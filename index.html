@@ -123,7 +123,6 @@
   .q { font-weight: 600; font-size: clamp(1.35rem, 5vw, 1.7rem); line-height: 1.25; margin: 0; text-wrap: balance; }
   .q.small { font-size: 1.15rem; } /* the name question on the first page: the story above it leads */
   #stage { display: flex; flex-direction: column; gap: 16px; }
-  .lead { margin: 0; max-width: 52ch; color: var(--soft); }
 
   .text {
     font: inherit; color: var(--cream); background: var(--ground-2); border: 1.5px solid var(--ground-3);
@@ -161,6 +160,9 @@
   #scene.solo { display: flex; }
   .cardpage { display: flex; flex-flow: row wrap; justify-content: center; align-items: stretch; gap: 16px; padding-top: 44px; /* room for the flag */ }
   .cardpage .send { flex: 1 1 100%; }
+  /* The card with its save button under it. */
+  .cardcol { width: min(100%, 23rem); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .cardcol .card { width: 100%; }
   .card { --frame: var(--gold); position: relative; overflow: hidden; box-sizing: border-box; width: min(100%, 23rem);
     display: flex; flex-direction: column; gap: .6rem; padding: .7rem .8rem .8rem;
     background: #F4F0E6; color: #1B1608; border: .65rem solid var(--frame); border-radius: 1.1rem;
@@ -605,24 +607,22 @@ inner + '</svg>';
       eve: 'Vigilia di Natale', intro: "Quest'anno i Babbi Natale sono Henrik e Fabrizio, e c'è un ultimo regalo da consegnare. Tu sei l'elfo/elfa che li aiuta.",
       askName: 'Come ti chiami?', namePh: 'Il tuo nome', go: 'Parti', wait: 'Un attimo…',
       taken: function (v) { return '«' + v + '» ha già giocato. Ognuno gioca una volta sola: se sei un’altra persona, scrivi un nome diverso.'; },
-      lead: 'Dieci tappe, una domanda per tappa. Alla fine scopri che tipo natalizio sei.',
       step: function (n, t) { return 'Tappa ' + n + ' di ' + t + ' · '; }, stepMark: function (n, ok) { return 'Tappa ' + n + ': ' + (ok ? 'giusta' : 'sbagliata'); },
       right: 'Giusto: ', wrong: 'Sbagliato.', answerIs: 'La risposta giusta: ', yay: 'Bene!', meh: 'Ops!', cheers: 'Auguri!',
       endStory: 'Regalo consegnato. Grazie mille per l’aiuto!', merry: 'Buon Natale da Henrik e Fabrizio!',
       sendTo: 'Manda il risultato a Fabrizio per entrare in classifica:', at: ' al Quizzone di Natale (',
       copy: 'Copia', copied: 'Copiato', selected: 'Selezionato: copialo', toBoard: 'Vai alla classifica',
-      seeResult: 'Scopri il tuo risultato', type: 'Tipo natalizio', myCard: 'Rivedi la tua carta', by: 'Henrik e Fabrizio', points: 'Punti' },
+      seeResult: 'Scopri il tuo risultato', type: 'Tipo natalizio', myCard: 'Rivedi la tua carta', by: 'Henrik e Fabrizio', points: 'Punti', save: 'Salva la carta', file: 'carta-quizzone-di-natale' },
     no: { plain: 'Den store julequizen', html: 'nb', lights: 'Poeng',
       eve: 'Julaften', intro: 'I år er Henrik og Fabrizio julenisser, og det er én siste gave igjen å levere. Du er hjelpenissen deres.',
       askName: 'Hva heter du?', namePh: 'Navnet ditt', go: 'Start', wait: 'Et øyeblikk …',
       taken: function (v) { return '«' + v + '» har allerede spilt. Alle spiller bare én gang: er du en annen person, skriv et annet navn.'; },
-      lead: 'Ti stopp, ett spørsmål per stopp. Til slutt får du vite hvilken juletype du er.',
       step: function (n, t) { return 'Stopp ' + n + ' av ' + t + ' · '; }, stepMark: function (n, ok) { return 'Stopp ' + n + ': ' + (ok ? 'riktig' : 'feil'); },
       right: 'Riktig: ', wrong: 'Feil.', answerIs: 'Riktig svar: ', yay: 'Bra!', meh: 'Oi!', cheers: 'God jul!',
       endStory: 'Gaven er levert. Tusen takk for hjelpen!', merry: 'God jul fra Henrik og Fabrizio!',
       sendTo: 'Send resultatet til Fabrizio for å komme med på listen:', at: ' på julequizen (',
       copy: 'Kopier', copied: 'Kopiert', selected: 'Markert: kopier det', toBoard: 'Se resultatlisten',
-      seeResult: 'Se resultatet ditt', type: 'Juletype', myCard: 'Se kortet ditt igjen', by: 'Henrik og Fabrizio', points: 'Poeng' }
+      seeResult: 'Se resultatet ditt', type: 'Juletype', myCard: 'Se kortet ditt igjen', by: 'Henrik og Fabrizio', points: 'Poeng', save: 'Lagre kortet', file: 'julequiz-kort' }
   };
   var LANG_KEY = 'quizzone-lingua';
   var lang = (function () {
@@ -684,6 +684,7 @@ inner + '</svg>';
     dropNext();
     art.className = 'art a-' + artKey;
     art.hidden = false;
+    lights.parentNode.hidden = false;
     art.innerHTML = picture(artKey);
     scene.className = '';
     void scene.offsetWidth;
@@ -804,7 +805,6 @@ inner + '</svg>';
     });
     stage.appendChild(form);
     stage.appendChild(warn);
-    stage.appendChild(el('p', 'lead', T.lead));
     if (!played) return;
     var more = el('div', 'langs');
     if (last) {
@@ -994,6 +994,7 @@ inner + '</svg>';
     dropNext();
     document.body.classList.remove('answering');
     art.hidden = true;
+    lights.parentNode.hidden = true; // the string of lights makes room for the card
     scene.className = 'solo';
     void scene.offsetWidth;
     scene.className = 'solo enter-zoom';
@@ -1077,13 +1078,146 @@ inner + '</svg>';
     return card;
   }
 
+  /* ---- The card as a picture (PNG), to keep or send ----
+     Drawn by hand on a canvas with the same measures as the .card styles above (in px, at 16px per rem), three times as large so it stays sharp. */
+  var FRAMES = { santa: '#EBCB7C', deer: '#D9925A', elf: '#4CC38A', grinch: '#A5CC5B' };
+  function cardImage(name, score) {
+    var T = tx(), v = verdictFor(score), INK = '#1B1608', MUTED = '#5A5140', K = 3;
+    var W = 368, B = 10.4, X = B + 12.8, CW = W - 2 * X, GAP = 9.6;
+    var F = { name: '600 16.8px Figtree', label: '600 9.9px Figtree', num: '700 25.6px "Bodoni Moda"', small: '600 11.2px Figtree',
+      title: '700 30.4px "Bodoni Moda"', say: 'italic 400 15.2px Figtree' };
+    var fonts = document.fonts && document.fonts.load
+      ? Promise.all(Object.keys(F).map(function (k) { return document.fonts.load(F[k]).catch(function () {}); })) : Promise.resolve();
+    var art = new Promise(function (done) {
+      var img = new Image();
+      img.onload = function () { done(img); };
+      img.onerror = function () { done(null); };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="960" height="660" viewBox="0 0 160 110">' + CARD_ART[v.k] + '</svg>');
+    });
+    return Promise.all([art, fonts]).then(function (got) {
+      var canvas = document.createElement('canvas'), c = canvas.getContext('2d');
+      function font(f, spacing) { c.font = f; if ('letterSpacing' in c) c.letterSpacing = (spacing || 0) + 'px'; }
+      function width(s) { return c.measureText(s).width; }
+      // Break a text into lines no wider than max; even: two lines of about the same length (like text-wrap: balance).
+      function lines(text, max, even) {
+        var words = String(text).split(/\s+/), out = [], line = '';
+        words.forEach(function (w) {
+          while (width(w) > max && w.length > 1) { // a single word wider than the line: cut it
+            var n = w.length; while (n > 1 && width((line ? line + ' ' : '') + w.slice(0, n)) > max) n--;
+            out.push((line ? line + ' ' : '') + w.slice(0, n)); line = ''; w = w.slice(n);
+          }
+          if (line && width(line + ' ' + w) > max) { out.push(line); line = w; } else line = line ? line + ' ' + w : w;
+        });
+        if (line) out.push(line);
+        if (even && out.length === 2) {
+          var best = out, bestW = Math.max(width(out[0]), width(out[1]));
+          for (var k = 1; k < words.length; k++) {
+            var a = words.slice(0, k).join(' '), b = words.slice(k).join(' '), m = Math.max(width(a), width(b));
+            if (m < bestW) { best = [a, b]; bestW = m; }
+          }
+          out = best;
+        }
+        return out;
+      }
+      function box(x, y, w, h, r) {
+        c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+        c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+      }
+      // Measure first: the name and the foot may take one line or two, and that sets the height.
+      var pts = score + '/' + TOTAL, label = T.points.toUpperCase();
+      font(F.label, 1.2); var labelW = width(label);
+      font(F.num); var numW = width(pts);
+      var plateW = 8.8 * 2 + labelW + 6.4 + numW + 2, plateH = 36.4;
+      font(F.name); var nameLines = lines(name, CW - plateW - GAP);
+      var topH = Math.max(plateH, nameLines.length * 20.2);
+      var artH = CW * 110 / 160;
+      font(F.title); var titleLines = lines(v.t, CW, true);
+      font(F.say); var sayLines = lines(v.say, CW);
+      var foot = [T.plain.toUpperCase(), T.by.toUpperCase()];
+      font(F.small, 1.34); var footStack = width(foot[0]) + width(foot[1]) + GAP > CW;
+      var titleH = Math.max(2, titleLines.length) * 33.4, sayH = 1.5 + 8.8 + Math.max(3, sayLines.length) * 20.5, footH = footStack ? 33.6 : 16.8;
+      var H = B + 11.2 + topH + GAP + artH + GAP + 16.8 + GAP + titleH + GAP + sayH + GAP + footH + 12.8 + B;
+      canvas.width = W * K; canvas.height = Math.round(H * K);
+      c.scale(K, K);
+      c.textBaseline = 'alphabetic';
+
+      // frame and paper
+      c.fillStyle = FRAMES[v.k]; box(0, 0, W, H, 17.6); c.fill();
+      c.fillStyle = '#F4F0E6'; box(B, B, W - 2 * B, H - 2 * B, 7.2); c.fill();
+      c.strokeStyle = 'rgba(27, 22, 8, .3)'; c.lineWidth = 1.5; box(B + .75, B + .75, W - 2 * B - 1.5, H - 2 * B - 1.5, 6.5); c.stroke();
+      var y = B + 11.2;
+
+      // name, and the score on its silver plate
+      font(F.name); c.fillStyle = INK; c.textAlign = 'left';
+      nameLines.forEach(function (s, n) { c.fillText(s, X, y + (topH - nameLines.length * 20.2) / 2 + 15.4 + n * 20.2); });
+      var px = X + CW - plateW, py = y + (topH - plateH) / 2;
+      var silver = c.createLinearGradient(px, py, px + plateW, py + plateH);
+      [[0, '#F8FAFC'], [.22, '#AEB9C4'], [.42, '#F4F7FA'], [.62, '#9DA9B5'], [.8, '#EEF2F6'], [1, '#B4BFCA']].forEach(function (s) { silver.addColorStop(s[0], s[1]); });
+      c.fillStyle = silver; box(px, py, plateW, plateH, 6.4); c.fill();
+      c.strokeStyle = '#7F8A94'; c.lineWidth = 1; box(px + .5, py + .5, plateW - 1, plateH - 1, 6); c.stroke();
+      font(F.label, 1.2); c.fillStyle = '#3A4148'; c.fillText(label, px + 9.8, py + 26.4);
+      var gold = c.createLinearGradient(0, py + 7, 0, py + 28);
+      gold.addColorStop(0, '#D9A514'); gold.addColorStop(1, '#8A5F00');
+      font(F.num); c.fillStyle = gold;
+      c.shadowColor = 'rgba(27, 22, 8, .45)'; c.shadowOffsetY = K; c.shadowBlur = 0;
+      c.fillText(pts, px + 9.8 + labelW + 6.4, py + 26.4);
+      c.shadowColor = 'transparent'; c.shadowOffsetY = 0;
+      y += topH + GAP;
+
+      // picture
+      c.fillStyle = INK; box(X, y, CW, artH, 4.8); c.fill();
+      if (got[0]) { c.save(); box(X + 3, y + 3, CW - 6, artH - 6, 2.4); c.clip(); c.drawImage(got[0], X + 3, y + 3, CW - 6, artH - 6); c.restore(); }
+      y += artH + GAP;
+
+      // type, title, the line about it
+      font(F.small, 1.34); c.fillStyle = MUTED; c.fillText(T.type.toUpperCase(), X, y + 12.4);
+      y += 16.8 + GAP;
+      font(F.title); c.fillStyle = INK;
+      titleLines.forEach(function (s, n) { c.fillText(s, X, y + 26.4 + n * 33.4); });
+      y += titleH + GAP;
+      c.fillStyle = 'rgba(27, 22, 8, .2)'; c.fillRect(X, y, CW, 1.5);
+      font(F.say); c.fillStyle = INK;
+      sayLines.forEach(function (s, n) { c.fillText(s, X, y + 1.5 + 8.8 + 15.4 + n * 20.5); });
+      y += sayH + GAP;
+
+      // foot
+      font(F.small, 1.34); c.fillStyle = MUTED;
+      c.fillText(foot[0], X, y + 12.4);
+      if (footStack) c.fillText(foot[1], X, y + 12.4 + 16.8);
+      else { c.textAlign = 'right'; c.fillText(foot[1], X + CW, y + 12.4); }
+
+      return new Promise(function (done) { canvas.toBlob(done, 'image/png'); });
+    }).catch(function () { return null; });
+  }
+  // A phone opens its share sheet (save to Photos, send in a chat); a computer downloads the file.
+  function giveImage(blob, fileName) {
+    var touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    try {
+      var file = new File([blob], fileName, { type: 'image/png' });
+      if (touch && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file] }).catch(function () {}); return; }
+    } catch (e) {}
+    var a = el('a');
+    a.href = URL.createObjectURL(blob); a.download = fileName;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
+  }
+
   function renderCard() {
     var T = tx(), score = ending.score, v = verdictFor(score);
     stage.textContent = '';
     var end = el('div', 'cardpage');
+    var col = el('div', 'cardcol');
     var card = cardFor(ending.name, score);
     card.id = 'card';
-    end.appendChild(card);
+    col.appendChild(card);
+    // The picture is drawn now, so the button can hand it over at once (a phone only opens its share sheet straight after a tap).
+    var shot = cardImage(ending.name, score);
+    var save = el('button', 'ghost', T.save);
+    save.type = 'button'; save.id = 'save-card';
+    save.addEventListener('click', function () { shot.then(function (blob) { if (blob) giveImage(blob, T.file + '.png'); }); });
+    col.appendChild(save);
+    end.appendChild(col);
 
     // If the score could not reach the sheet: a line to copy and send.
     if (ending.saved === 'fail' || ending.saved === 'none') {

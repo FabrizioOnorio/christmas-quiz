@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,700;1,6..96,500&family=Figtree:wght@400;500;600&display=swap">
 <style>
-  /* A scoreboard for a phone or the TV at dinner: one row per score, best first, with everyone who got it side by side. Nobody is ranked inside a score. Refreshed on its own. */
+  /* A scoreboard for a phone or the TV at dinner: one row per player, best score first; the same score shares the same place. Refreshed on its own. */
   :root {
     color-scheme: dark;
     --ground: #0F1E33; --ground-2: #1A2F4C; --ground-3: #2E4A70; --wire: #081322;
@@ -40,24 +40,22 @@
   .stats { display: flex; gap: 4px 22px; flex-wrap: wrap; margin: 0; color: var(--soft); font-size: .95rem; }
   .stats b { color: var(--cream); font-weight: 600; font-variant-numeric: tabular-nums; }
 
-  .rank { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-top: 2px solid var(--wire); }
-  .tier { display: flex; align-items: flex-start; gap: 16px; padding: 14px 2px; border-bottom: 1px solid var(--ground-3); min-width: 0; }
-  .tier .pts { flex: 0 0 3.4em; font-family: var(--display); font-weight: 700; font-size: 1.7rem; line-height: 1.1; color: var(--cream); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .tier .pts small { font-size: .55em; color: var(--soft); }
-  .tier .who { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-  .tier .title { color: var(--soft); font-size: .9rem; line-height: 1.2; display: flex; align-items: center; gap: 6px; }
-  .names { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-  .names li { font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; background: var(--ground-2); border: 1.5px solid var(--ground-3); border-radius: 999px; padding: 6px 14px; }
+  .rank { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--wire); }
+  .rank li { display: flex; align-items: center; gap: 14px; padding: 12px 2px; border-bottom: 1px solid var(--ground-3); min-width: 0; break-inside: avoid; }
+  .rank .pos { flex: 0 0 1.8em; color: var(--soft); font-variant-numeric: tabular-nums; }
+  .rank .who { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; display: flex; flex-direction: column; }
+  .rank .who b { font-weight: 600; }
+  .rank .who i { font-style: normal; font-size: .9rem; color: var(--soft); }
+  .rank .pts { flex: none; font-family: var(--display); font-weight: 700; font-size: 1.5rem; line-height: 1; color: var(--cream); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rank .pts small { font-size: .6em; color: var(--soft); }
   /* Ten out of ten: gold. */
-  .tier.top .pts, .tier.top .title { color: var(--gold); }
-  .tier.top .names li { border-color: var(--gold); color: var(--gold); }
-  .star { width: 1.1em; height: 1.1em; flex: none; }
+  .rank li.top .who b, .rank li.top .pts, .rank li.top .pos { color: var(--gold); }
 
   .note { margin: 0; color: var(--soft); font-size: .9rem; }
   .msg { margin: 0; font-family: var(--display); font-style: italic; font-size: 1.3rem; color: var(--soft); }
-  .names li.new { animation: glow 2.4s ease-out; }
-  @keyframes glow { from { background: rgba(235,203,124,.45); } }
-  @media (prefers-reduced-motion: reduce) { .names li.new { animation: none; } }
+  .rank li.new { animation: glow 2.4s ease-out; }
+  @keyframes glow { from { background: rgba(235,203,124,.22); } }
+  @media (prefers-reduced-motion: reduce) { .rank li.new { animation: none; } }
 
   /* A TV or a laptop: everything grows with the screen and the list uses its whole width. */
   @media (min-width: 900px) and (orientation: landscape) {
@@ -65,12 +63,12 @@
     body { font-size: 1.0625rem; }
     .page { max-width: min(92vw, 84rem); gap: 1.25rem; padding-top: calc(1.5rem + env(safe-area-inset-top, 0px)); padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)); }
     .stats { font-size: 1.1rem; }
-    .tier { align-items: center; gap: 1.5rem; padding: .7rem .2rem; }
-    .tier .pts { font-size: 2.2rem; }
-    .tier .who { flex-direction: row; align-items: center; gap: 1.5rem; }
-    .tier .title { flex: 0 0 15rem; font-size: 1rem; }
-    .names { flex: 1 1 auto; gap: .5rem; }
-    .names li { font-size: 1.15rem; padding: .35rem 1rem; }
+    /* Two columns, so twice as many players fit without scrolling. */
+    .rank { column-count: 2; column-gap: 3rem; }
+    .rank li { gap: 1rem; padding: .55rem .2rem; }
+    .rank .who { flex-direction: row; align-items: baseline; gap: .8rem; }
+    .rank .who b { font-size: 1.15rem; }
+    .rank .pts { font-size: 1.7rem; }
   }
 </style>
 </head>
@@ -118,7 +116,6 @@
   function T() { return TEXT[lang]; }
   function title(s) { var V = T().verdicts; for (var k = 0; k < V.length; k++) if (s >= V[k][0]) return V[k][1]; return ''; }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-  var STAR = '<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><polygon fill="#EBCB7C" points="12,1 14.6,8.6 22.5,9 16.2,13.9 18.5,21.6 12,17.1 5.5,21.6 7.8,13.9 1.5,9 9.4,8.6"/></svg>';
 
   var rank = document.getElementById('rank');
   var msg = document.getElementById('msg'), note = document.getElementById('note'), stats = document.getElementById('stats');
@@ -167,29 +164,23 @@
     if (!rows.length) { rank.hidden = true; msg.hidden = false; msg.textContent = t.empty; return; }
     msg.hidden = true;
 
-    // One row per score, from the best down; inside a score the names stay in the sheet's order.
+    // One row per player, best score first; the same score is the same place, in the sheet's order.
+    rows = rows.map(function (r, n) { return { r: r, n: n }; }).sort(function (a, b) { return b.r.score - a.r.score || a.n - b.n; }).map(function (x) { return x.r; });
     rank.textContent = '';
-    for (var s = TOTAL; s >= 0; s--) {
-      var same = rows.filter(function (r) { return r.score === s; });
-      if (!same.length) continue;
-      var li = el('li', 'tier' + (s === TOTAL ? ' top' : ''));
-      var pts = el('span', 'pts', String(s));
+    var place = 0;
+    rows.forEach(function (r, n) {
+      if (!n || r.score !== rows[n - 1].score) place++;
+      var li = el('li', (r.score === TOTAL ? 'top' : '') + (fresh[key(r)] ? ' new' : ''));
+      li.appendChild(el('span', 'pos', place + '.'));
+      var who = el('span', 'who');
+      who.appendChild(el('b', null, r.name));
+      who.appendChild(el('i', null, title(r.score)));
+      li.appendChild(who);
+      var pts = el('span', 'pts', String(r.score));
       pts.appendChild(el('small', null, '/' + TOTAL));
       li.appendChild(pts);
-      var who = el('div', 'who');
-      var name = el('span', 'title');
-      if (s === TOTAL) name.insertAdjacentHTML('beforeend', STAR);
-      name.appendChild(document.createTextNode(title(s)));
-      who.appendChild(name);
-      var names = el('ul', 'names');
-      same.forEach(function (r) {
-        var n = el('li', fresh[key(r)] ? 'new' : null, r.name);
-        names.appendChild(n);
-      });
-      who.appendChild(names);
-      li.appendChild(who);
       rank.appendChild(li);
-    }
+    });
     rank.hidden = false;
   }
 
