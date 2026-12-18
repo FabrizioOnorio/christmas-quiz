@@ -56,6 +56,8 @@
   /* The language flag sits on the corner of the picture, so it takes no room of its own. */
   .flag { position: absolute; z-index: 2; top: 8px; right: 8px; appearance: none; font: inherit; font-size: 1.25rem; line-height: 1; cursor: pointer; background: rgba(0, 0, 0, .4); border: 1.5px solid rgba(244, 240, 230, .3); border-radius: 8px; padding: 5px 7px; }
   .flag:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  /* The bell that turns the sounds on and off: the same button, on the other corner. */
+  .flag.sound { right: auto; left: 8px; }
 
   .lights { display: flex; justify-content: space-between; align-items: flex-start; border-top: 2px solid var(--wire); padding: 0 4px; margin: 0; list-style: none; }
   .lights li { width: 16px; height: 22px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; margin-top: 5px; position: relative; background: var(--ground-3); }
@@ -161,7 +163,7 @@
   /* The result, as a collectable card: name and score on top, a picture of the Christmas type, its title and a line about it.
      The frame takes the type's colour (k-santa gold, k-deer bronze, k-elf green, k-grinch lime). */
   #scene.solo { display: flex; }
-  .cardpage { display: flex; flex-flow: row wrap; justify-content: center; align-items: stretch; gap: 16px; padding-top: 44px; /* room for the flag */ }
+  .cardpage { display: flex; flex-flow: row wrap; justify-content: center; align-items: stretch; gap: 16px; padding-top: 58px; /* room for the flag and the bell, and some air under them */ }
   .cardpage .send { flex: 1 1 100%; }
   /* in the collection: a card and, under it, the button that saves it */
   .cardslot { width: min(100%, 23rem); display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
@@ -278,6 +280,7 @@
   </header>
   <div id="scene">
     <button class="flag" id="flag" type="button"></button>
+    <button class="flag sound" id="sound" type="button"></button>
     <div class="art" id="art"></div>
     <main id="stage" aria-live="polite"></main>
   </div>
@@ -660,7 +663,7 @@ inner + '</svg>';
       copy: 'Copia', copied: 'Copiato', selected: 'Selezionato: copialo', toBoard: 'Vai alla classifica',
       seeResult: 'Scopri il tuo risultato', type: 'Tipo natalizio', myCard: 'Rivedi la tua carta', by: 'Henrik e Fabrizio', points: 'Punti', save: 'Scarica', board: 'Classifica', file: 'carta-quizzone-di-natale',
       which: 'Quale quiz?', grown: 'Grandi', kid: 'Bambini', kidTag: 'Quiz bambini',
-      myCards: 'Vedi le tue carte', back: 'Indietro' },
+      myCards: 'Vedi le tue carte', back: 'Indietro', soundOff: 'Spegni i suoni', soundOn: 'Accendi i suoni' },
     no: { plain: 'Den store julequizen', html: 'nb', lights: 'Poeng',
       eve: 'Julaften', intro: 'I år er Henrik og Fabrizio julenisser, og det er én siste gave igjen å levere. Du er hjelpenissen deres.',
       namePh: 'Navnet ditt', go: 'Start', wait: 'Et øyeblikk …',
@@ -672,7 +675,7 @@ inner + '</svg>';
       copy: 'Kopier', copied: 'Kopiert', selected: 'Markert: kopier det', toBoard: 'Se resultatlisten',
       seeResult: 'Se resultatet ditt', type: 'Juletype', myCard: 'Se kortet ditt igjen', by: 'Henrik og Fabrizio', points: 'Poeng', save: 'Last ned', board: 'Resultatliste', file: 'julequiz-kort',
       which: 'Hvilken quiz?', grown: 'Voksne', kid: 'Barn', kidTag: 'Barnequiz',
-      myCards: 'Se kortene dine', back: 'Tilbake' }
+      myCards: 'Se kortene dine', back: 'Tilbake', soundOff: 'Slå av lyden', soundOn: 'Slå på lyden' }
   };
   var LANG_KEY = 'quizzone-lingua';
   var lang = (function () {
@@ -693,6 +696,7 @@ inner + '</svg>';
     flag.textContent = lang === 'it' ? '🇳🇴' : '🇮🇹';
     flag.setAttribute('aria-label', lang === 'it' ? 'Bytt til norsk' : 'Passa all’italiano');
     flag.title = flag.getAttribute('aria-label');
+    paintSound();
   }
   var LETTERS = ["A", "B", "C", "D"];
   var TOTAL = STOPS.length;
@@ -919,6 +923,7 @@ inner + '</svg>';
     i = 0; results = []; ending = null; playing = true;
     lights.parentNode.hidden = false;
     document.getElementById('flag').hidden = false;
+    sound.play('lapland');
     wideShot(function () { ask(true); });
   }
 
@@ -931,7 +936,7 @@ inner + '</svg>';
     view = 'ask'; moving = false;
     saveRun();
     if (stay) { try { window.scrollTo(0, 0); } catch (e) {} }
-    else setScene(s.theme, s.art, s.enter, s.snow, true);
+    else { setScene(s.theme, s.art, s.enter, s.snow, true); sound.play(s.art); }
     renderAsk();
     paintLights();
     // On a TV or a laptop the first answer takes the focus, so a remote's arrows and OK work straight away.
@@ -1015,6 +1020,7 @@ inner + '</svg>';
     // The answer is in: the options give way to the result, the picture closes in on the two of us.
     renderAnswer();
     closeUp(s.art, ok ? 'yay' : 'meh', ok ? tx().yay : tx().meh);
+    sound.play(ok ? 'right' : 'wrong');
     paintLights();
     try { window.scrollTo(0, 0); } catch (e) {}
     var next = document.getElementById('next');
@@ -1047,6 +1053,7 @@ inner + '</svg>';
       wideShot(function () {
         if (s.exit) { art.className = 'art a-' + s.exit; art.innerHTML = picture(s.exit); void art.offsetWidth; }
         art.classList.add('go');
+        sound.play('go-' + s.art);
         setTimeout(function () { i++; if (i < TOTAL) ask(); else finish(); }, calm ? 0 : 1500);
       });
     });
@@ -1067,6 +1074,7 @@ inner + '</svg>';
     saveRun();
     addCard(ending);
     setScene('roof', 'roof', 'up', true, true);
+    sound.play('end');
     renderEnd();
     paintLights();
     setTimeout(function () { if (mine === round && view === 'end') closeUp('roof', 'yay', tx().cheers); }, calm ? 0 : 900);
@@ -1094,6 +1102,7 @@ inner + '</svg>';
     void scene.offsetWidth;
     scene.className = 'solo enter-zoom';
     snowEl.classList.add('on');
+    sound.play('card');
     renderCard();
     try { window.scrollTo(0, 0); } catch (e) {}
   }
@@ -1438,6 +1447,267 @@ inner + '</svg>';
     if (back) back.focus({ preventScroll: true });
   }
   document.getElementById('flag').addEventListener('click', switchLang);
+
+  /* ---- Sounds: every stop has its own, made here with the Web Audio API (there are no sound files) ----
+     CUES has one for arriving at a stop (its art key) and one for leaving it ('go-' + the key), plus right, wrong, end and card.
+     A phone lets a page make sound only after a touch, so the first one comes with the tap that starts the quiz.
+     The bell on the picture's corner turns them off; the phone remembers that. */
+  var SOUND_KEY = 'quizzone-suono';
+  var sound = (function () {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    var ctx = null, master = null, hiss = null, out = null, waiting = null;
+    var on = true;
+    try { on = localStorage.getItem(SOUND_KEY) !== 'no'; } catch (e) {}
+
+    function hz(note) { return 440 * Math.pow(2, (note - 69) / 12); } // note: a MIDI number, 69 is the A above middle C
+    function env(g, t, vol, attack, dur) {
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + attack);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    }
+    // A plain note. to: the pitch it slides to.
+    function tone(t, f, dur, vol, type, to) {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(f, t);
+      if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+      env(g, t, vol, Math.min(0.01, dur / 4), dur);
+      o.connect(g); g.connect(out);
+      o.start(t); o.stop(t + dur + 0.05);
+    }
+    // Filtered hiss: wind, whooshes, crackles, crunches. to: where the filter slides to.
+    function rush(t, dur, vol, f, q, to, kind, attack) {
+      var s = ctx.createBufferSource(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = hiss; s.loop = true;
+      flt.type = kind || 'bandpass'; flt.Q.value = q || 1;
+      flt.frequency.setValueAtTime(f, t);
+      if (to) flt.frequency.exponentialRampToValueAtTime(to, t + dur);
+      env(g, t, vol, attack || Math.min(0.01, dur / 4), dur);
+      s.connect(flt); flt.connect(g); g.connect(out);
+      s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
+    }
+    // A small bell, as in a music box: the note and two bright overtones that die sooner.
+    function bell(t, f, vol, dur) {
+      dur = dur || 1.2;
+      tone(t, f, dur, vol);
+      tone(t, f * 2.76, dur * 0.4, vol * 0.3);
+      tone(t, f * 5.4, dur * 0.15, vol * 0.15);
+    }
+    // A tune on the music box: [note, length in beats] one after the other.
+    function tune(t, notes, beat, vol) {
+      notes.forEach(function (n) {
+        bell(t, hz(n[0]), vol, Math.max(0.8, n[1] * beat * 1.8));
+        t += n[1] * beat;
+      });
+    }
+    // One shake of the sleigh bells.
+    function jingle(t, vol) {
+      rush(t, 0.09, vol * 0.5, 7000, 1, 0, 'highpass');
+      [2637, 3520, 4186, 5274].forEach(function (f) {
+        tone(t + Math.random() * 0.015, f * (0.97 + Math.random() * 0.06), 0.12 + Math.random() * 0.1, vol * 0.25);
+      });
+    }
+    function thud(t, vol) { tone(t, 180, 0.22, vol, 'triangle', 55); rush(t, 0.12, vol * 0.5, 600, 0.7, 0, 'lowpass'); }
+    // A hoof on the roof, a step on the floor.
+    function knock(t, f, vol) { tone(t, f, 0.06, vol, 'triangle'); rush(t, 0.03, vol * 0.5, f * 2, 3); }
+    // A fire: a low rumble under a few dozen small cracks.
+    function fire(t, dur, vol) {
+      rush(t, dur, vol * 0.4, 400, 0.5, 0, 'lowpass', dur * 0.3);
+      for (var k = 0; k < dur * 14; k++) {
+        rush(t + Math.random() * dur * 0.9, 0.02 + Math.random() * 0.04, vol * (0.3 + Math.random() * 0.7), 1500 + Math.random() * 4000, 2);
+      }
+    }
+    // A pot on the boil: small blips that slide up, over a simmer.
+    function bubbles(t, dur, vol) {
+      rush(t, dur, vol * 0.25, 900, 0.8, 0, 'bandpass', dur * 0.3);
+      for (var k = 0; k < dur * 9; k++) {
+        var f = 250 + Math.random() * 500;
+        tone(t + Math.random() * dur, f, 0.07 + Math.random() * 0.05, vol * (0.4 + Math.random() * 0.6), 'sine', f * 1.7);
+      }
+    }
+    // A door on old hinges: a slow buzz through a narrow filter.
+    function creak(t, dur, vol) {
+      var o = ctx.createOscillator(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(60, t);
+      o.frequency.linearRampToValueAtTime(130, t + dur * 0.6);
+      o.frequency.linearRampToValueAtTime(95, t + dur);
+      flt.type = 'bandpass'; flt.frequency.value = 1400; flt.Q.value = 5;
+      env(g, t, vol, dur * 0.3, dur);
+      o.connect(flt); flt.connect(g); g.connect(out);
+      o.start(t); o.stop(t + dur + 0.05);
+    }
+
+    var CUES = {
+      // Lapland: wind over the snow, the sleigh bells waiting.
+      lapland: function (t) {
+        rush(t, 3.2, 0.25, 350, 1.2, 900, 'bandpass', 1.4);
+        [0.5, 0.75, 1.0, 1.5, 1.75, 2.0].forEach(function (d) { jingle(t + d, 0.25); });
+      },
+      // the sleigh takes off: the bells faster and faster
+      'go-lapland': function (t) {
+        [0, 0.3, 0.55, 0.75, 0.9, 1.02, 1.12, 1.2].forEach(function (d) { jingle(t + d, 0.3); });
+        rush(t + 0.3, 1.2, 0.3, 300, 1.5, 2400, 'bandpass', 0.9);
+      },
+      // In flight: the bells at a trot, the wind going by.
+      flight: function (t) {
+        rush(t, 3, 0.18, 700, 1, 450, 'bandpass', 1);
+        for (var k = 0; k < 8; k++) jingle(t + k * 0.3, k % 2 ? 0.18 : 0.3);
+      },
+      'go-flight': function (t) {
+        rush(t, 1.4, 0.3, 2200, 1.5, 350, 'bandpass', 0.3);
+        [0, 0.4, 0.8].forEach(function (d) { jingle(t + d, 0.22); });
+      },
+      // Among the stars: the start of «Stille Nacht».
+      stars: function (t) {
+        tune(t + 0.2, [[79, 3], [81, 1], [79, 2], [76, 6], [79, 3], [81, 1], [79, 2], [76, 6]], 0.19, 0.3);
+      },
+      // down to the roof: a fall, with the stars going by
+      'go-stars': function (t) {
+        rush(t, 1.4, 0.3, 2600, 1.5, 300, 'bandpass', 0.4);
+        [96, 93, 91, 88, 84, 81].forEach(function (n, k) { bell(t + k * 0.16, hz(n), 0.15, 0.5); });
+      },
+      // On the roof: the sleigh lands, hooves on the tiles, the bells settle.
+      roof: function (t) {
+        thud(t + 0.1, 0.6);
+        [0.45, 0.6, 0.85, 1.0, 1.3, 1.42].forEach(function (d, k) { knock(t + d, k % 2 ? 950 : 760, 0.3); });
+        [0.12, 0.5, 0.9, 1.6, 1.85].forEach(function (d, k) { jingle(t + d, 0.28 - k * 0.04); });
+        rush(t + 0.3, 2.6, 0.12, 400, 1.2, 700, 'bandpass', 1.2);
+      },
+      // two hops, and into the chimney
+      'go-roof': function (t) {
+        tone(t + 0.05, 330, 0.18, 0.3, 'sine', 660);
+        tone(t + 0.25, 392, 0.18, 0.3, 'sine', 784);
+        tone(t + 0.7, 900, 0.7, 0.2, 'sine', 300);
+      },
+      // In the chimney: a scrape down the bricks and a puff of soot.
+      chimney: function (t) {
+        rush(t, 0.9, 0.3, 1800, 2, 400);
+        thud(t + 0.9, 0.5);
+        rush(t + 0.95, 0.5, 0.3, 500, 0.7, 200, 'lowpass');
+      },
+      // the slide down
+      'go-chimney': function (t) {
+        tone(t, 1300, 1.1, 0.25, 'sine', 330);
+        thud(t + 1.15, 0.5);
+      },
+      // The living room: the fire.
+      hearth: function (t) { fire(t, 4, 0.6); },
+      'go-hearth': function (t) {
+        [60, 64, 67, 72, 76, 79, 84].forEach(function (n, k) { bell(t + 0.2 + k * 0.09, hz(n), 0.15, 0.8); });
+      },
+      // The crib: the start of «Adeste fideles».
+      crib: function (t) {
+        tune(t + 0.2, [[79, 1], [79, 2], [74, 1], [79, 1], [81, 2], [74, 2]], 0.3, 0.28);
+      },
+      // the kitchen door
+      'go-crib': function (t) { creak(t, 1.1, 1.2); },
+      // The kitchen: a toast, and cutlery on the plates.
+      table: function (t) {
+        bell(t + 0.3, 2093, 0.3, 0.9); bell(t + 0.38, 2637, 0.25, 0.9);
+        [[1.0, 4200], [1.15, 5100], [1.7, 4600]].forEach(function (c) { tone(t + c[0], c[1], 0.12, 0.12); });
+      },
+      // a bite of panettone
+      'go-table': function (t) {
+        [0.5, 0.8, 1.05].forEach(function (d) { rush(t + d, 0.07, 0.8, 1800 + Math.random() * 900, 1.5); });
+      },
+      // At the stove: the pot on the boil.
+      pot: function (t) { bubbles(t, 3.5, 0.3); },
+      // the lid comes off, steam
+      'go-pot': function (t) {
+        bell(t + 0.1, 1340, 0.3, 0.6); tone(t + 0.1, 2210, 0.3, 0.15);
+        rush(t + 0.2, 1.1, 0.25, 5000, 1, 0, 'highpass', 0.3);
+        bubbles(t + 0.2, 1.1, 0.35);
+      },
+      // Under the tree: the start of «O Tannenbaum».
+      tree: function (t) {
+        tune(t + 0.2, [[72, 0.5], [77, 0.75], [77, 0.25], [77, 1.5], [79, 0.5], [81, 0.75], [81, 0.25], [81, 1.5], [81, 0.5],
+          [79, 0.5], [81, 0.5], [82, 1], [76, 1], [79, 1], [77, 2]], 0.36, 0.28);
+      },
+      // steps to the tree, and the present is down
+      'go-tree': function (t) {
+        [0, 0.3, 0.6, 0.9].forEach(function (d) { knock(t + d, 320, 0.3); });
+        [84, 88, 91, 96].forEach(function (n, k) { bell(t + 1.15 + k * 0.07, hz(n), 0.2, 0.8); });
+      },
+      right: function (t) {
+        bell(t, hz(88), 0.35, 0.6); bell(t + 0.12, hz(93), 0.35, 0.9);
+        jingle(t + 0.12, 0.2);
+      },
+      wrong: function (t) {
+        tone(t, 233, 0.28, 0.3, 'triangle', 220);
+        tone(t + 0.3, 175, 0.5, 0.3, 'triangle', 147);
+      },
+      // The present is delivered: «Jingle Bells», with the sleigh bells on every beat.
+      end: function (t) {
+        t += 0.3;
+        tune(t, [[76, 1], [76, 1], [76, 2], [76, 1], [76, 1], [76, 2], [76, 1], [79, 1], [72, 1.5], [74, 0.5], [76, 4]], 0.24, 0.3);
+        for (var k = 0; k < 13; k++) jingle(t + k * 0.24, k % 2 ? 0.12 : 0.2);
+      },
+      // The card: «…and a happy new year».
+      card: function (t) {
+        tune(t + 0.3, [[79, 0.5], [79, 0.5], [81, 1], [86, 1], [83, 1], [84, 2]], 0.3, 0.28);
+        jingle(t + 0.3 + 4 * 0.3, 0.2);
+      }
+    };
+
+    // Runs on every touch and key: the first one makes the sound engine, any later one wakes it if the phone put it to sleep.
+    function wake() {
+      if (!AC || !on) return;
+      try {
+        if (!ctx) {
+          ctx = new AC();
+          var squeeze = ctx.createDynamicsCompressor();
+          master = ctx.createGain();
+          master.gain.value = 0.7;
+          master.connect(squeeze); squeeze.connect(ctx.destination);
+          hiss = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+          var d = hiss.getChannelData(0);
+          for (var k = 0; k < d.length; k++) d[k] = Math.random() * 2 - 1;
+          // a sound asked for just before the engine was awake (the very first tap) plays as soon as it is
+          ctx.onstatechange = function () {
+            if (ctx.state !== 'running' || !waiting) return;
+            var w = waiting; waiting = null;
+            if (Date.now() - w[1] < 1500) play(w[0]);
+          };
+        }
+        if (ctx.state !== 'running') ctx.resume();
+      } catch (e) {}
+    }
+    ['pointerup', 'touchend', 'click', 'keydown'].forEach(function (ev) { document.addEventListener(ev, wake, true); });
+
+    function hush() {
+      if (!out) return;
+      var old = out;
+      old.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+      setTimeout(function () { old.disconnect(); }, 600);
+      out = null;
+    }
+    // One sound at a time: a new one fades the last one out.
+    function play(name) {
+      if (!on || !ctx || !CUES[name]) return;
+      if (ctx.state !== 'running') { waiting = [name, Date.now()]; return; }
+      try {
+        hush();
+        out = ctx.createGain();
+        out.connect(master);
+        CUES[name](ctx.currentTime + 0.03);
+      } catch (e) {}
+    }
+    function toggle() {
+      on = !on;
+      try { localStorage.setItem(SOUND_KEY, on ? 'si' : 'no'); } catch (e) {}
+      if (on) { wake(); play('right'); }
+      else if (ctx) hush();
+    }
+    return { play: play, toggle: toggle, on: function () { return on; } };
+  })();
+  function paintSound() {
+    var b = document.getElementById('sound');
+    b.textContent = sound.on() ? '🔔' : '🔕';
+    b.setAttribute('aria-label', sound.on() ? tx().soundOff : tx().soundOn);
+    b.title = b.getAttribute('aria-label');
+  }
+  document.getElementById('sound').addEventListener('click', function () { sound.toggle(); paintSound(); });
 
   /* ---- Snow, for the stops that are outdoors ---- */
   (function () {
