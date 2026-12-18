@@ -32,11 +32,12 @@
     padding: calc(32px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(48px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
     display: flex; flex-direction: column; gap: 28px;
   }
-  /* One row on top: the numbers on the left, the language flag on the right. The page name is only read aloud. */
+  /* One row on top: the way back to the quiz, the numbers, and the language flag on the right. The page name is only read aloud. */
   header { display: flex; align-items: center; gap: 12px; min-height: 40px; }
   .sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .flag { margin-left: auto; flex: 0 0 auto; appearance: none; font: inherit; font-size: 1.5rem; line-height: 1; cursor: pointer; background: transparent; border: 1.5px solid var(--ground-3); border-radius: 8px; padding: 6px 8px; }
-  .flag:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .flag:focus-visible, .back:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .back { flex: 0 0 auto; display: flex; align-items: center; gap: .4em; color: var(--cream); text-decoration: none; font-size: .95rem; font-weight: 600; border: 1.5px solid var(--ground-3); border-radius: 8px; padding: 8px 12px; }
   .stats { display: flex; gap: 4px 22px; flex-wrap: wrap; margin: 0; color: var(--soft); font-size: .95rem; }
   .stats b { color: var(--cream); font-weight: 600; font-variant-numeric: tabular-nums; }
 
@@ -78,6 +79,7 @@
 <div class="page">
   <header>
     <h1 class="sr" id="title">Classifica · Il Quizzone di Natale</h1>
+    <a class="back" id="back" href="./">← Quiz</a>
     <p class="stats" id="stats"></p>
     <button class="flag" id="flag" type="button"></button>
   </header>
@@ -96,13 +98,13 @@
   var TEXT = {
     it: { html: 'it', locale: 'it-IT', tab: 'Classifica · Il Quizzone di Natale',
       verdicts: [[10, 'Babbo Natale in persona'], [7, 'Renna di prima fila'], [4, 'Elfo apprendista'], [0, 'Grinch in via di guarigione']],
-      kids: 'Bambini', players: 'Giocatori', avg: 'Media', perfect: 'Dieci su dieci', noName: 'Senza nome',
+      kids: 'Bambini', back: 'Torna al quiz', players: 'Giocatori', avg: 'Media', perfect: 'Dieci su dieci', noName: 'Senza nome',
       loading: 'Carico la classifica…', empty: 'Ancora nessun risultato. Il primo elfo è in viaggio.',
       noSheet: 'Manca l’indirizzo del foglio in config.js.', updated: 'Aggiornata alle ', auto: ' · si aggiorna da sola',
       offline: 'Non riesco a raggiungere il foglio. Riprovo tra poco.', flag: '🇳🇴', flagLabel: 'Bytt til norsk' },
     no: { html: 'nb', locale: 'nb-NO', tab: 'Resultatliste · Den store julequizen',
       verdicts: [[10, 'Julenissen selv'], [7, 'Reinsdyr på første rad'], [4, 'Hjelpenisse i lære'], [0, 'Grinchen på bedringens vei']],
-      kids: 'Barn', players: 'Spillere', avg: 'Snitt', perfect: 'Ti av ti', noName: 'Uten navn',
+      kids: 'Barn', back: 'Tilbake til quizen', players: 'Spillere', avg: 'Snitt', perfect: 'Ti av ti', noName: 'Uten navn',
       loading: 'Henter resultatlisten …', empty: 'Ingen resultater ennå. Den første hjelpenissen er på vei.',
       noSheet: 'Adressen til regnearket mangler i config.js.', updated: 'Oppdatert ', auto: ' · oppdateres av seg selv',
       offline: 'Får ikke kontakt med regnearket. Prøver igjen snart.', flag: '🇮🇹', flagLabel: 'Passa all’italiano' }
@@ -133,6 +135,8 @@
     flag.textContent = t.flag;
     flag.setAttribute('aria-label', t.flagLabel);
     flag.title = t.flagLabel;
+    document.getElementById('back').setAttribute('aria-label', t.back);
+    document.getElementById('back').title = t.back;
     if (lastRows) { if (repaint) paint(lastRows, true); }
     else msg.textContent = state === 'nosheet' ? t.noSheet : t.loading;
     if (state === 'offline') note.textContent = t.offline;
