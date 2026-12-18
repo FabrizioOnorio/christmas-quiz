@@ -5,7 +5,7 @@ A static Christmas quiz for GitHub Pages, with a Google Sheet as the scoreboard.
 | File | What it is |
 |---|---|
 | `index.html` | The quiz. Send this link to the family. |
-| `classifica.html` | The live scoreboard: podium, ranking, auto-refresh every 15 s. Good on a phone or on the TV. |
+| `classifica.html` | The live scoreboard: one row per score, best first, with everyone who got that score side by side (no ranking inside a score), auto-refresh every 15 s. Good on a phone or on the TV. |
 | `share.png` | The picture chat apps show when the link is sent (with the English title in the `og:` tags of both pages). |
 | `config.js` | The only file to edit: the sheet URL, and whether the last page links to the scoreboard. |
 | `Code.gs` | The Apps Script that sits on the Google Sheet. Not served by Pages; it lives in Google. |
@@ -32,7 +32,9 @@ The script creates a tab called `Punteggi` on the first score.
 - Two languages: players pick 🇮🇹 Italiano or 🇳🇴 Norsk on the first screen (remembered on the phone, shared with `classifica.html`). A flag switches at any moment (on the corner of the picture in the quiz, beside the numbers in the classifica), mid-quiz included, without losing progress. Questions and words live in `STOPS`, `VERDICTS` and `TEXT` in `index.html`, each with an `it` and a `no` version; the right answer sits at the same place in both.
 - The questions: eight both families can answer, one Norwegian (*Tre nøtter til Askepott*) and one Italian (panettone). Keep it at **10 questions**: the sheet script only accepts scores 0–10.
 - The two Santas are Henrik and Fabrizio, drawn in `face()` in `index.html` (hair, beard, eyes, glasses in `LOOK`). After each answer the picture zooms on them; the zoom spots are in `FACES`.
-- Each phone remembers where it is in the quiz: back, reload or a closed tab resumes at the same question (answers can't be changed), and a phone that finished opens on the first page again, with an empty name box and a button to the classifica (that button only shows once the phone has played). A finished name can't play again: the sheet remembers it, so another try needs a new name, or delete the row. `?nuovo` at the end of the link (e.g. `…/christmas-quiz/?nuovo`) wipes the phone's run completely.
+- The ending is three pages: the last scene (present delivered, merry Christmas, no score), then the result as a collectable card (name, score, a picture of the Christmas type, its title and a line about it; the silver score plate glints), then the classifica. The four card pictures are in `CARD_ART` and the lines in `VERDICTS`, both in `index.html`.
+- On a TV or a laptop (landscape, 900 px or wider) both pages grow with the screen, and the quiz puts the picture beside the question. Keys 1–4 or A–D answer a question.
+- Each phone remembers where it is in the quiz: back, reload or a closed tab resumes at the same question (answers can't be changed), and a phone that finished opens on the first page again, with an empty name box and buttons to its card and to the classifica (those only show once the phone has played). A finished name can't play again: the sheet remembers it, so another try needs a new name, or delete the row. `?nuovo` at the end of the link (e.g. `…/christmas-quiz/?nuovo`) wipes the phone's run completely.
 - One row per phone: a second try only replaces the score if it's at least as good.
 - Names are capped at 24 characters, scores must be 0–10, and the script stops accepting new players after 200 rows.
 - To remove a player, delete their row in the sheet.

@@ -17,7 +17,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,700;1,6..96,500&family=Figtree:wght@400;500;600&display=swap">
 <style>
-  /* A scoreboard for a phone or the TV at dinner: a podium for the top three, a list for everyone else, refreshed on its own. */
+  /* A scoreboard for a phone or the TV at dinner: one row per score, best first, with everyone who got it side by side. Nobody is ranked inside a score. Refreshed on its own. */
   :root {
     color-scheme: dark;
     --ground: #0F1E33; --ground-2: #1A2F4C; --ground-3: #2E4A70; --wire: #081322;
@@ -40,37 +40,38 @@
   .stats { display: flex; gap: 4px 22px; flex-wrap: wrap; margin: 0; color: var(--soft); font-size: .95rem; }
   .stats b { color: var(--cream); font-weight: 600; font-variant-numeric: tabular-nums; }
 
-  .podium { display: grid; grid-template-columns: 1fr 1.15fr 1fr; align-items: end; gap: 10px; }
-  .step { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; text-align: center; }
-  .step .name { font-weight: 600; font-size: clamp(.95rem, 3.6vw, 1.25rem); overflow-wrap: anywhere; line-height: 1.2; }
-  .step .title { color: var(--soft); font-size: clamp(.8rem, 3vw, 1rem); line-height: 1.2; }
-  .block { width: 100%; border-radius: 8px 8px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 12px; gap: 2px; }
-  .block .place { font-family: var(--display); font-weight: 700; font-size: clamp(1.6rem, 7vw, 2.6rem); line-height: 1; }
-  .block .pts { font-weight: 600; font-variant-numeric: tabular-nums; font-size: clamp(.9rem, 3.4vw, 1.1rem); }
-  .p1 .block { height: 150px; background: linear-gradient(180deg, rgba(235,203,124,.35), rgba(235,203,124,.12)); border-top: 3px solid var(--gold); }
-  .p2 .block { height: 108px; background: linear-gradient(180deg, rgba(201,216,230,.28), rgba(201,216,230,.08)); border-top: 3px solid var(--silver); }
-  .p3 .block { height: 80px;  background: linear-gradient(180deg, rgba(217,146,90,.3), rgba(217,146,90,.08)); border-top: 3px solid var(--bronze); }
-  .p1 .place, .p1 .name { color: var(--gold); }
-  .p2 .place { color: var(--silver); }
-  .p3 .place { color: var(--bronze); }
-  .star { width: 34px; height: 34px; }
-  .podium .empty { visibility: hidden; }
-
   .rank { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-top: 2px solid var(--wire); }
-  .rank li { display: flex; align-items: center; gap: 14px; padding: 12px 2px; border-bottom: 1px solid var(--ground-3); min-width: 0; }
-  .rank .pos { flex: 0 0 2em; color: var(--soft); font-variant-numeric: tabular-nums; }
-  .rank .who { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; display: flex; flex-direction: column; }
-  .rank .who b { font-weight: 600; }
-  .rank .who i { font-style: normal; font-size: .9rem; color: var(--soft); }
-  .bar { flex: 0 0 26%; height: 6px; border-radius: 3px; background: var(--ground-2); overflow: hidden; }
-  .bar span { display: block; height: 100%; background: var(--gold); border-radius: 3px; }
-  .rank .pts { flex: 0 0 3.2em; text-align: right; color: var(--gold); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tier { display: flex; align-items: flex-start; gap: 16px; padding: 14px 2px; border-bottom: 1px solid var(--ground-3); min-width: 0; }
+  .tier .pts { flex: 0 0 3.4em; font-family: var(--display); font-weight: 700; font-size: 1.7rem; line-height: 1.1; color: var(--cream); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tier .pts small { font-size: .55em; color: var(--soft); }
+  .tier .who { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  .tier .title { color: var(--soft); font-size: .9rem; line-height: 1.2; display: flex; align-items: center; gap: 6px; }
+  .names { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .names li { font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; background: var(--ground-2); border: 1.5px solid var(--ground-3); border-radius: 999px; padding: 6px 14px; }
+  /* Ten out of ten: gold. */
+  .tier.top .pts, .tier.top .title { color: var(--gold); }
+  .tier.top .names li { border-color: var(--gold); color: var(--gold); }
+  .star { width: 1.1em; height: 1.1em; flex: none; }
 
   .note { margin: 0; color: var(--soft); font-size: .9rem; }
   .msg { margin: 0; font-family: var(--display); font-style: italic; font-size: 1.3rem; color: var(--soft); }
-  .new { animation: glow 2.4s ease-out; }
-  @keyframes glow { from { background: rgba(235,203,124,.22); } to { background: transparent; } }
-  @media (prefers-reduced-motion: reduce) { .new { animation: none; } }
+  .names li.new { animation: glow 2.4s ease-out; }
+  @keyframes glow { from { background: rgba(235,203,124,.45); } }
+  @media (prefers-reduced-motion: reduce) { .names li.new { animation: none; } }
+
+  /* A TV or a laptop: everything grows with the screen and the list uses its whole width. */
+  @media (min-width: 900px) and (orientation: landscape) {
+    html { font-size: clamp(16px, 1.25vw, 38px); }
+    body { font-size: 1.0625rem; }
+    .page { max-width: min(92vw, 84rem); gap: 1.25rem; padding-top: calc(1.5rem + env(safe-area-inset-top, 0px)); padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)); }
+    .stats { font-size: 1.1rem; }
+    .tier { align-items: center; gap: 1.5rem; padding: .7rem .2rem; }
+    .tier .pts { font-size: 2.2rem; }
+    .tier .who { flex-direction: row; align-items: center; gap: 1.5rem; }
+    .tier .title { flex: 0 0 15rem; font-size: 1rem; }
+    .names { flex: 1 1 auto; gap: .5rem; }
+    .names li { font-size: 1.15rem; padding: .35rem 1rem; }
+  }
 </style>
 </head>
 <body>
@@ -81,7 +82,6 @@
     <p class="stats" id="stats"></p>
     <button class="flag" id="flag" type="button"></button>
   </header>
-  <div class="podium" id="podium" hidden></div>
   <ol class="rank" id="rank" hidden></ol>
   <p class="msg" id="msg">Carico la classifica…</p>
   <p class="note" id="note"></p>
@@ -120,7 +120,7 @@
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   var STAR = '<svg class="star" viewBox="0 0 24 24" aria-hidden="true"><polygon fill="#EBCB7C" points="12,1 14.6,8.6 22.5,9 16.2,13.9 18.5,21.6 12,17.1 5.5,21.6 7.8,13.9 1.5,9 9.4,8.6"/></svg>';
 
-  var podium = document.getElementById('podium'), rank = document.getElementById('rank');
+  var rank = document.getElementById('rank');
   var msg = document.getElementById('msg'), note = document.getElementById('note'), stats = document.getElementById('stats');
   var seen = null, lastRows = null, lastTime = null, state = 'loading';
   var flag = document.getElementById('flag');
@@ -164,42 +164,33 @@
         .forEach(function (p) { var s = el('span', null, p[0] + ' '); s.appendChild(el('b', null, String(p[1]))); stats.appendChild(s); });
     }
 
-    if (!rows.length) { podium.hidden = true; rank.hidden = true; msg.hidden = false; msg.textContent = t.empty; return; }
+    if (!rows.length) { rank.hidden = true; msg.hidden = false; msg.textContent = t.empty; return; }
     msg.hidden = true;
 
-    // Podium: second, first, third, so the winner stands in the middle.
-    podium.textContent = '';
-    [1, 0, 2].forEach(function (n) {
-      var r = rows[n], step = el('div', 'step p' + (n + 1));
-      if (!r) { step.classList.add('empty'); step.appendChild(el('div', 'block')); podium.appendChild(step); return; }
-      if (fresh[key(r)]) step.classList.add('new');
-      if (n === 0) step.insertAdjacentHTML('beforeend', STAR);
-      step.appendChild(el('span', 'name', r.name));
-      step.appendChild(el('span', 'title', title(r.score)));
-      var b = el('div', 'block');
-      b.appendChild(el('span', 'place', String(n + 1)));
-      b.appendChild(el('span', 'pts', r.score + '/' + TOTAL));
-      step.appendChild(b);
-      podium.appendChild(step);
-    });
-    podium.hidden = false;
-
+    // One row per score, from the best down; inside a score the names stay in the sheet's order.
     rank.textContent = '';
-    rows.slice(3).forEach(function (r, n) {
-      var li = el('li');
-      if (fresh[key(r)]) li.classList.add('new');
-      li.appendChild(el('span', 'pos', (n + 4) + '.'));
-      var who = el('span', 'who');
-      who.appendChild(el('b', null, r.name));
-      who.appendChild(el('i', null, title(r.score)));
+    for (var s = TOTAL; s >= 0; s--) {
+      var same = rows.filter(function (r) { return r.score === s; });
+      if (!same.length) continue;
+      var li = el('li', 'tier' + (s === TOTAL ? ' top' : ''));
+      var pts = el('span', 'pts', String(s));
+      pts.appendChild(el('small', null, '/' + TOTAL));
+      li.appendChild(pts);
+      var who = el('div', 'who');
+      var name = el('span', 'title');
+      if (s === TOTAL) name.insertAdjacentHTML('beforeend', STAR);
+      name.appendChild(document.createTextNode(title(s)));
+      who.appendChild(name);
+      var names = el('ul', 'names');
+      same.forEach(function (r) {
+        var n = el('li', fresh[key(r)] ? 'new' : null, r.name);
+        names.appendChild(n);
+      });
+      who.appendChild(names);
       li.appendChild(who);
-      var bar = el('span', 'bar'), fill = el('span');
-      fill.style.width = (r.score / TOTAL * 100) + '%';
-      bar.appendChild(fill); li.appendChild(bar);
-      li.appendChild(el('span', 'pts', r.score + '/' + TOTAL));
       rank.appendChild(li);
-    });
-    rank.hidden = rows.length <= 3;
+    }
+    rank.hidden = false;
   }
 
   async function load() {

@@ -156,9 +156,38 @@
   .ghost { appearance: none; font: inherit; font-size: 0.9rem; font-weight: 500; cursor: pointer; color: var(--cream); background: transparent; border: 1.5px solid var(--ground-3); border-radius: 6px; padding: 8px 14px; }
 
   .end { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
-  .score { font-family: var(--display); font-weight: 700; font-size: clamp(3.4rem, 16vw, 5rem); line-height: 1; color: var(--gold); font-variant-numeric: tabular-nums; margin: 0; }
-  .verdict { font-weight: 600; font-size: clamp(1.5rem, 6vw, 2rem); line-height: 1.15; margin: 0; }
-  .tally { align-self: stretch; display: flex; flex-direction: column; gap: 10px; background: var(--ground-2); border: 1.5px solid var(--ground-3); border-radius: 8px; padding: 18px 18px 20px; }
+  /* The result, as a collectable card: name and score on top, a picture of the Christmas type, its title and a line about it.
+     The frame takes the type's colour (k-santa gold, k-deer bronze, k-elf green, k-grinch lime). */
+  #scene.solo { display: flex; }
+  .cardpage { display: flex; flex-flow: row wrap; justify-content: center; align-items: stretch; gap: 16px; padding-top: 44px; /* room for the flag */ }
+  .cardpage .send { flex: 1 1 100%; }
+  .card { --frame: var(--gold); position: relative; overflow: hidden; box-sizing: border-box; width: min(100%, 23rem);
+    display: flex; flex-direction: column; gap: .6rem; padding: .7rem .8rem .8rem;
+    background: #F4F0E6; color: #1B1608; border: .65rem solid var(--frame); border-radius: 1.1rem;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, .5), inset 0 0 0 1.5px rgba(27, 22, 8, .3); }
+  .card.k-deer { --frame: #D9925A; }
+  .card.k-elf { --frame: #4CC38A; }
+  .card.k-grinch { --frame: #A5CC5B; }
+  .card-top { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+  /* A name too long for one line wraps onto a second one, beside the score. */
+  .card-name { min-width: 0; overflow-wrap: anywhere; font-weight: 600; font-size: 1.05rem; line-height: 1.2; }
+  /* The score: gold numbers on a polished silver plate, with the word for "points" before it. */
+  .card-score { flex: none; display: flex; align-items: baseline; gap: .4rem; white-space: nowrap; color: #8A5F00; border-radius: .4rem; padding: .25rem .55rem .3rem;
+    background: linear-gradient(115deg, #F8FAFC 0%, #AEB9C4 22%, #F4F7FA 42%, #9DA9B5 62%, #EEF2F6 80%, #B4BFCA 100%); background-size: 220% 100%;
+    border: 1px solid #7F8A94; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 1px 2px rgba(27, 22, 8, .35);
+    font-family: var(--display); font-weight: 700; font-size: 1.6rem; line-height: 1; font-variant-numeric: tabular-nums; }
+  /* Gold that still reads on silver: a deep gold, lighter at the top, with a dark edge under it. */
+  .card-score b { font-weight: 700; background: linear-gradient(180deg, #D9A514, #8A5F00); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 1px 0 rgba(27, 22, 8, .45)); }
+  .card-score small { font-family: var(--body); font-size: .62rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #3A4148; }
+  .card-art { aspect-ratio: 160 / 110; border: 3px solid #1B1608; border-radius: .3rem; overflow: hidden; background: #12233A; }
+  .card-art svg { display: block; width: 100%; height: 100%; }
+  .card-type, .card-foot { margin: 0; font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: #5A5140; }
+  /* Every card is the same height: the title always has room for two lines and the line under it for three, and the foot sits at the bottom. */
+  .card-title { margin: 0; min-height: 2.2em; font-family: var(--display); font-weight: 700; font-size: clamp(1.5rem, 6.5vw, 1.9rem); line-height: 1.1; text-wrap: balance; }
+  .card-flavor { margin: 0; min-height: 4.05em; font-style: italic; font-size: .95rem; line-height: 1.35; border-top: 1.5px solid rgba(27, 22, 8, .2); padding-top: .55rem; }
+  .card-foot { margin-top: auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 .6rem; }
+  .card-foot span { white-space: nowrap; }
   .send { align-self: stretch; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; background: var(--ground-2); border-radius: 6px; padding: 14px 16px; }
   .send p { margin: 0; color: var(--soft); font-size: 0.9rem; }
   .send .result { color: var(--cream); font-size: 1rem; font-weight: 600; user-select: all; overflow-wrap: anywhere; }
@@ -169,7 +198,29 @@
   .preview figure { margin: 0; display: flex; flex-direction: column; gap: 6px; }
   .preview figcaption { color: var(--soft); font-size: 0.9rem; }
 
+  /* A TV or a laptop: everything grows with the screen, and the picture sits beside the question so the whole stop fits without scrolling. */
+  @media (min-width: 900px) and (orientation: landscape) {
+    html { font-size: clamp(16px, 1.25vw, 38px); }
+    body { font-size: 1.0625rem; }
+    .page { max-width: min(92vw, 84rem); gap: 1.5rem; padding-top: calc(1.5rem + env(safe-area-inset-top, 0px)); }
+    .lights li { width: 1.25rem; height: 1.7rem; margin-top: .4rem; }
+    .lights li::before { left: .4rem; top: -.45rem; width: .45rem; height: .45rem; }
+    #scene { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 2.5rem; align-items: start; }
+    #scene.solo { display: flex; align-items: stretch; }
+    .flag { grid-column: 1 / 2; grid-row: 1 / 2; } /* stays on the picture's corner */
+    .opt { padding: .9rem 1rem; }
+    .text { padding: .75rem .9rem; }
+    .btn { padding: .75rem 1.4rem; }
+    .ghost { padding: .5rem .9rem; }
+    .next { width: min(36rem, calc(100% - 32px)); padding: 1rem 1.4rem; }
+    body.answering .page { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px)); }
+    .cardpage { padding-top: 0; }
+  }
+
   @media (prefers-reduced-motion: no-preference) {
+    /* Only the silver plate shines: its bands of light slide back and forth. */
+    .card-score { animation: glint 3.4s ease-in-out infinite alternate; }
+    @keyframes glint { from { background-position: 0% 0; } to { background-position: 100% 0; } }
     body { transition: background-color .6s ease; }
     #snow { transition: opacity .8s ease; }
     /* The Santas never stand still: a little bounce, a wave, a swing on the rope */
@@ -479,15 +530,74 @@ inner + '</svg>';
       no: { place: "Under treet", action: "Legg gaven under treet",
         q: "Hvilket land kommer tradisjonen med juletre inne i huset fra?", o: ["Tyskland", "England", "Norge", "USA"] } }
   ];
+  /* k: the picture on the result card (CARD_ART) and the colour of its frame. say: the line under the title. */
   var VERDICTS = [
-    { min: 10, it: "Babbo Natale in persona", no: "Julenissen selv" },
-    { min: 7, it: "Renna di prima fila", no: "Reinsdyr på første rad" },
-    { min: 4, it: "Elfo apprendista", no: "Hjelpenisse i lære" },
-    { min: 0, it: "Grinch in via di guarigione", no: "Grinchen på bedringens vei" }
+    { min: 10, k: "santa", it: "Babbo Natale in persona", no: "Julenissen selv",
+      say: { it: "Sai tutto del Natale. Le renne chiedono consiglio a te.", no: "Du kan alt om jul. Reinsdyrene spør deg om råd." } },
+    { min: 7, k: "deer", it: "Renna di prima fila", no: "Reinsdyr på første rad",
+      say: { it: "Tiri la slitta in prima fila. Ti manca solo il naso rosso.", no: "Du trekker sleden helt foran. Bare den røde nesen mangler." } },
+    { min: 4, k: "elf", it: "Elfo apprendista", no: "Hjelpenisse i lære",
+      say: { it: "Impacchetti con entusiasmo. Il fiocco verrà meglio l'anno prossimo.", no: "Du pakker inn med stor iver. Sløyfa blir finere neste år." } },
+    { min: 0, k: "grinch", it: "Grinch in via di guarigione", no: "Grinchen på bedringens vei",
+      say: { it: "Il cuore è già cresciuto di una taglia. Un'altra fetta di panettone e ci siamo.", no: "Hjertet har allerede vokst en størrelse. Én pepperkake til, så er du i mål." } }
   ];
   function verdictFor(score) {
-    return { t: VERDICTS.filter(function (v) { return score >= v.min; })[0][lang] };
+    var v = VERDICTS.filter(function (v) { return score >= v.min; })[0];
+    return { t: v[lang], k: v.k, say: v.say[lang] };
   }
+  /* The four card pictures, 160 x 110: a portrait of each Christmas type. */
+  var CARD_STARS = [[12,14],[30,34],[46,10],[122,12],[140,30],[150,54],[10,58],[128,46],[24,80],[142,84]];
+  function hat(tilt) {
+    return '<g transform="rotate(' + tilt + ' 80 44)"><path d="M60 44 Q64 12 96 17 L111 33 L100 44Z" fill="#D93A30"/>' +
+      '<circle cx="111" cy="35" r="6" fill="#F4F0E6"/><rect x="56" y="39" width="48" height="10" rx="5" fill="#F4F0E6"/></g>';
+  }
+  var CARD_ART = {
+    santa:
+      '<rect width="160" height="110" fill="#12233A"/>' + dots(CARD_STARS, 1.1, '#F4F0E6') +
+      '<path d="M40 110 q0 -30 40 -30 q40 0 40 30Z" fill="#D93A30"/>' +
+      '<circle cx="80" cy="57" r="20" fill="#EFC9AA"/>' +
+      '<path d="M59 55 q-2 38 21 38 q23 0 21 -38 q-4 10 -10 10 q-11 -5 -22 0 q-6 0 -10 -10Z" fill="#F4F0E6"/>' +
+      '<circle cx="69" cy="61" r="3.6" fill="#E58A7A" opacity=".5"/><circle cx="91" cy="61" r="3.6" fill="#E58A7A" opacity=".5"/>' +
+      '<path d="M66 68 q7 -7 14 -1 q7 -6 14 1 q-7 6 -14 1 q-7 5 -14 -1Z" fill="#F4F0E6" stroke="#C9D8E6" stroke-width=".8"/>' +
+      '<circle cx="80" cy="63" r="3.2" fill="#E58A7A"/>' +
+      '<circle cx="72" cy="55" r="2" fill="#1B1608"/><circle cx="88" cy="55" r="2" fill="#1B1608"/><circle cx="72.7" cy="54.3" r=".6" fill="#fff"/><circle cx="88.7" cy="54.3" r=".6" fill="#fff"/>' +
+      hat(0),
+    deer:
+      '<rect width="160" height="110" fill="#141A3A"/>' + dots(CARD_STARS, 1.1, '#F4F0E6') +
+      '<circle cx="128" cy="24" r="11" fill="#F4F0E6"/>' +
+      '<g fill="none" stroke="#C9B58A" stroke-width="3.6" stroke-linecap="round"><path d="M70 44 Q62 30 52 22 M63 33 L53 36 M58 27 L59 16"/><path d="M90 44 Q98 30 108 22 M97 33 L107 36 M102 27 L101 16"/></g>' +
+      '<path d="M62 110 q2 -26 18 -26 q16 0 18 26Z" fill="#8A5A3A"/>' +
+      '<ellipse cx="59" cy="50" rx="8" ry="4.5" transform="rotate(-25 59 50)" fill="#8A5A3A"/><ellipse cx="101" cy="50" rx="8" ry="4.5" transform="rotate(25 101 50)" fill="#8A5A3A"/>' +
+      '<ellipse cx="80" cy="62" rx="17" ry="21" fill="#8A5A3A"/>' +
+      '<ellipse cx="80" cy="74" rx="11.5" ry="8.5" fill="#C9A27A"/>' +
+      '<circle cx="80" cy="71" r="5.4" fill="#E2574C"/><circle cx="78.4" cy="69.4" r="1.4" fill="#fff" opacity=".8"/>' +
+      '<circle cx="72" cy="57" r="2.4" fill="#1B1608"/><circle cx="88" cy="57" r="2.4" fill="#1B1608"/><circle cx="72.8" cy="56.2" r=".7" fill="#fff"/><circle cx="88.8" cy="56.2" r=".7" fill="#fff"/>' +
+      '<path d="M64 94 q16 7 32 0 v6 q-16 7 -32 0Z" fill="#E2574C"/><circle cx="80" cy="104" r="4" fill="#EBCB7C"/>',
+    elf:
+      '<rect width="160" height="110" fill="#1A4335"/>' + dots(CARD_STARS, 1.6, '#EBCB7C') +
+      '<path d="M42 110 q0 -28 38 -28 q38 0 38 28Z" fill="#2F7A55"/>' +
+      '<path d="M60 86 L66 97 L73 88 L80 98 L87 88 L94 97 L100 86 Q80 79 60 86Z" fill="#E2574C"/>' +
+      '<path d="M64 56 L48 46 L64 68Z M96 56 L112 46 L96 68Z" fill="#EFC9AA"/>' +
+      '<circle cx="80" cy="60" r="18" fill="#EFC9AA"/>' +
+      '<circle cx="70" cy="65" r="3.4" fill="#E58A7A" opacity=".5"/><circle cx="90" cy="65" r="3.4" fill="#E58A7A" opacity=".5"/>' +
+      '<circle cx="73" cy="59" r="2" fill="#1B1608"/><circle cx="87" cy="59" r="2" fill="#1B1608"/><circle cx="73.7" cy="58.3" r=".6" fill="#fff"/><circle cx="87.7" cy="58.3" r=".6" fill="#fff"/>' +
+      '<path d="M72 67 q8 7 16 0" stroke="#1B1608" stroke-width="1.6" stroke-linecap="round" fill="none"/>' +
+      '<path d="M61 50 Q68 18 106 13 Q95 30 99 50Z" fill="#2F7A55"/><circle cx="106" cy="13" r="4.5" fill="#EBCB7C"/>' +
+      '<rect x="58" y="45" width="44" height="8" rx="4" fill="#E2574C"/>',
+    grinch:
+      '<rect width="160" height="110" fill="#34191A"/>' + dots(CARD_STARS, 1.1, '#F4F0E6') +
+      '<path d="M40 110 q0 -28 40 -28 q40 0 40 28Z" fill="#D93A30"/>' +
+      '<path d="M56 88 q24 12 48 0 v7 q-24 12 -48 0Z" fill="#F4F0E6"/>' +
+      '<ellipse cx="80" cy="61" rx="18" ry="21" fill="#8DBF4A"/>' +
+      '<ellipse cx="72" cy="58" rx="3.6" ry="2.8" fill="#F2E35A"/><ellipse cx="88" cy="58" rx="3.6" ry="2.8" fill="#F2E35A"/>' +
+      '<circle cx="72.6" cy="58" r="1.3" fill="#1B1608"/><circle cx="88.6" cy="58" r="1.3" fill="#1B1608"/>' +
+      '<path d="M65 51 l11 4 M95 51 l-11 4" stroke="#3F6A1E" stroke-width="2.4" stroke-linecap="round" fill="none"/>' +
+      '<path d="M66 69 Q80 81 96 65" stroke="#3F6A1E" stroke-width="1.9" stroke-linecap="round" fill="none"/>' +
+      '<path d="M80 62 q1.4 3 -1 4.4" stroke="#3F6A1E" stroke-width="1.2" stroke-linecap="round" fill="none"/>' +
+      hat(-8) +
+      // the heart, one size bigger already
+      '<path transform="translate(118 62)" d="M0 4 C0 -2 8 -2 8 3 C8 -2 16 -2 16 4 C16 10 8 13 8 16 C8 13 0 10 0 4Z" fill="#E2574C"/>'
+  };
 
   /* ---- Words on the page, in both languages ---- */
   var TEXT = {
@@ -500,7 +610,8 @@ inner + '</svg>';
       right: 'Giusto: ', wrong: 'Sbagliato.', answerIs: 'La risposta giusta: ', yay: 'Bene!', meh: 'Ops!', cheers: 'Auguri!',
       endStory: 'Regalo consegnato. Grazie mille per l’aiuto!', merry: 'Buon Natale da Henrik e Fabrizio!',
       sendTo: 'Manda il risultato a Fabrizio per entrare in classifica:', at: ' al Quizzone di Natale (',
-      copy: 'Copia', copied: 'Copiato', selected: 'Selezionato: copialo', toBoard: 'Vai alla classifica' },
+      copy: 'Copia', copied: 'Copiato', selected: 'Selezionato: copialo', toBoard: 'Vai alla classifica',
+      seeResult: 'Scopri il tuo risultato', type: 'Tipo natalizio', myCard: 'Rivedi la tua carta', by: 'Henrik e Fabrizio', points: 'Punti' },
     no: { plain: 'Den store julequizen', html: 'nb', lights: 'Poeng',
       eve: 'Julaften', intro: 'I år er Henrik og Fabrizio julenisser, og det er én siste gave igjen å levere. Du er hjelpenissen deres.',
       askName: 'Hva heter du?', namePh: 'Navnet ditt', go: 'Start', wait: 'Et øyeblikk …',
@@ -510,7 +621,8 @@ inner + '</svg>';
       right: 'Riktig: ', wrong: 'Feil.', answerIs: 'Riktig svar: ', yay: 'Bra!', meh: 'Oi!', cheers: 'God jul!',
       endStory: 'Gaven er levert. Tusen takk for hjelpen!', merry: 'God jul fra Henrik og Fabrizio!',
       sendTo: 'Send resultatet til Fabrizio for å komme med på listen:', at: ' på julequizen (',
-      copy: 'Kopier', copied: 'Kopiert', selected: 'Markert: kopier det', toBoard: 'Se resultatlisten' }
+      copy: 'Kopier', copied: 'Kopiert', selected: 'Markert: kopier det', toBoard: 'Se resultatlisten',
+      seeResult: 'Se resultatet ditt', type: 'Juletype', myCard: 'Se kortet ditt igjen', by: 'Henrik og Fabrizio', points: 'Poeng' }
   };
   var LANG_KEY = 'quizzone-lingua';
   var lang = (function () {
@@ -547,7 +659,7 @@ inner + '</svg>';
     try {
       var r = JSON.parse(localStorage.getItem(RUN_KEY) || 'null');
       if (!r || typeof r.player !== 'string' || !r.player || !Array.isArray(r.results)) return null;
-      if (!(r.i >= 0 && r.i <= TOTAL) || r.results.length > TOTAL || ['ask', 'answer', 'end'].indexOf(r.view) < 0) return null;
+      if (!(r.i >= 0 && r.i <= TOTAL) || r.results.length > TOTAL || ['ask', 'answer', 'end', 'card'].indexOf(r.view) < 0) return null;
       return r;
     } catch (e) { return null; }
   }
@@ -571,6 +683,7 @@ inner + '</svg>';
     document.body.className = 't-' + theme; // also clears 'answering'
     dropNext();
     art.className = 'art a-' + artKey;
+    art.hidden = false;
     art.innerHTML = picture(artKey);
     scene.className = '';
     void scene.offsetWidth;
@@ -628,7 +741,8 @@ inner + '</svg>';
   }
 
   // played: this phone has finished before. Then the name box starts empty (that name is taken) and there is a way to the classifica.
-  var played = false;
+  // last: that finished run ({ name, score, saved }), so its card can be shown again.
+  var played = false, last = null;
   function start() {
     playing = false; view = 'start';
     setLang(lang);
@@ -691,12 +805,21 @@ inner + '</svg>';
     stage.appendChild(form);
     stage.appendChild(warn);
     stage.appendChild(el('p', 'lead', T.lead));
-    if (played && HAS_SHEET && SHOW_RANKING) {
+    if (!played) return;
+    var more = el('div', 'langs');
+    if (last) {
+      var again = el('button', 'ghost', T.myCard);
+      again.type = 'button'; again.id = 'start-card';
+      again.addEventListener('click', function () { ending = last; showCard(true); });
+      more.appendChild(again);
+    }
+    if (HAS_SHEET && SHOW_RANKING) {
       var toBoard = el('a', 'ghost', T.toBoard);
       toBoard.href = 'classifica.html';
       toBoard.id = 'start-board';
-      stage.appendChild(toBoard);
+      more.appendChild(toBoard);
     }
+    stage.appendChild(more);
   }
 
   // The first page is a close-up of the two of us: pull back to the whole scene, then the first question.
@@ -706,7 +829,7 @@ inner + '</svg>';
     wideShot(function () { ask(true); });
   }
 
-  // What is on screen, so the flag can redraw it in the other language: 'start', 'ask', 'answer' or 'end'.
+  // What is on screen, so the flag can redraw it in the other language: 'start', 'ask', 'answer', 'end' or 'card'.
   var view = 'start', picked = -1, moving = false, ending = null;
 
   // stay: the picture is already on screen (the first page shows the first stop), so it is not drawn again.
@@ -718,7 +841,18 @@ inner + '</svg>';
     else setScene(s.theme, s.art, s.enter, s.snow, true);
     renderAsk();
     paintLights();
+    // On a TV or a laptop the first answer takes the focus, so a remote's arrows and OK work straight away.
+    var first = WIDE && WIDE.matches && document.getElementById('opt-0');
+    if (first) first.focus({ preventScroll: true });
   }
+  var WIDE = window.matchMedia && window.matchMedia('(min-width: 900px) and (orientation: landscape)');
+  // A keyboard or a remote with numbers: 1 to 4, or A to D, answers the question.
+  document.addEventListener('keydown', function (e) {
+    if (view !== 'ask' || e.metaKey || e.ctrlKey || e.altKey) return;
+    var n = '1234'.indexOf(e.key);
+    if (n < 0) n = 'abcd'.indexOf(String(e.key).toLowerCase());
+    if (n >= 0 && e.key.length === 1) { e.preventDefault(); answer(n); }
+  });
 
   function renderAsk() {
     var L = STOPS[i][lang];
@@ -830,12 +964,13 @@ inner + '</svg>';
   // Buttons pinned to the bottom (.next) live on <body>; a new screen takes the old one away.
   function dropNext() { Array.prototype.forEach.call(document.querySelectorAll('body > .next'), function (b) { b.remove(); }); }
 
-  // saved: 'saving', 'ok', 'taken', 'fail', or 'none' when there is no sheet. Only a failure shows: the line to send by hand.
+  // The last two pages: 'end' (the present is delivered, merry Christmas), then 'card' (the result, as a card), then on to the classifica.
+  // saved: 'saving', 'ok', 'taken', 'fail', or 'none' when there is no sheet. Only a failure shows: the line to send by hand, under the card.
   function finish() {
     var score = results.filter(Boolean).length;
     var mine = ++round;
     playing = false; view = 'end';
-    ending = { score: score, saved: HAS_SHEET ? 'saving' : 'none' };
+    ending = { name: player, score: score, saved: HAS_SHEET ? 'saving' : 'none' };
     saveRun();
     setScene('roof', 'roof', 'up', true, true);
     renderEnd();
@@ -843,24 +978,41 @@ inner + '</svg>';
     setTimeout(function () { if (mine === round && view === 'end') closeUp('roof', 'yay', tx().cheers); }, calm ? 0 : 900);
 
     if (ending.saved !== 'saving') return;
+    var run = ending;
     saveScore(player, score).then(function (x) {
       if (mine !== round) return;
-      ending.saved = x.ok ? 'ok' : x.taken ? 'taken' : 'fail';
+      run.saved = x.ok ? 'ok' : x.taken ? 'taken' : 'fail';
       saveRun();
-      renderEnd();
+      if (view === 'card' && ending === run) renderCard();
     });
+  }
+
+  // again: the card of a run finished earlier, opened from the first page. That run is already stored, so it is left alone.
+  function showCard(again) {
+    view = 'card';
+    if (!again) saveRun();
+    dropNext();
+    document.body.classList.remove('answering');
+    art.hidden = true;
+    scene.className = 'solo';
+    void scene.offsetWidth;
+    scene.className = 'solo enter-zoom';
+    snowEl.classList.add('on');
+    renderCard();
+    try { window.scrollTo(0, 0); } catch (e) {}
   }
 
   // Back where this phone left off.
   function resume(r) {
     player = r.player; results = r.results.map(Boolean); i = Math.min(r.i, TOTAL - 1); ending = null;
     setLang(lang);
-    if (r.view === 'end' || results.length >= TOTAL) {
+    if (r.view === 'end' || r.view === 'card') {
       played = true;
+      var score = results.slice(0, TOTAL).filter(Boolean).length;
+      last = { name: player, score: score, saved: HAS_SHEET ? r.saved : 'none' };
       // a score that never reached the sheet gets one more quiet try
       if (HAS_SHEET && r.saved !== 'ok' && r.saved !== 'taken') {
-        var score = results.slice(0, TOTAL).filter(Boolean).length;
-        saveScore(player, score).then(function (x) { if (x.ok || x.taken) { r.saved = x.ok ? 'ok' : 'taken'; try { localStorage.setItem(RUN_KEY, JSON.stringify(r)); } catch (e) {} } });
+        saveScore(player, score).then(function (x) { if (x.ok || x.taken) { last.saved = r.saved = x.ok ? 'ok' : 'taken'; try { localStorage.setItem(RUN_KEY, JSON.stringify(r)); } catch (e) {} } });
       }
       player = ''; results = [];
       start();
@@ -883,26 +1035,61 @@ inner + '</svg>';
     ask();
   }
 
+  // The end of the story. No score here: the next button turns the page to the card.
   function renderEnd() {
-    var T = tx(), score = ending.score, v = verdictFor(score);
+    var T = tx();
     stage.textContent = '';
     var end = el('div', 'end');
     end.appendChild(el('p', 'story big', T.endStory));
     end.appendChild(el('h2', 'merry', T.merry));
-    // The score and the title it earns, in one box so they read as one result.
-    var tally = el('div', 'tally');
-    tally.appendChild(el('p', 'score', score + ' / ' + TOTAL));
-    tally.appendChild(el('p', 'verdict', v.t));
-    end.appendChild(tally);
+    stage.appendChild(end);
     var say = art.querySelector('.say');
     if (say) say.textContent = T.cheers;
+    var next = el('button', 'btn next', T.seeResult + ' →');
+    next.type = 'button';
+    next.id = 'next';
+    next.addEventListener('click', function () { showCard(); });
+    dropNext();
+    document.body.appendChild(next);
+    document.body.classList.add('answering');
+  }
 
+  function cardFor(name, score) {
+    var T = tx(), v = verdictFor(score);
+    var card = el('article', 'card k-' + v.k);
+    var top = el('div', 'card-top');
+    top.appendChild(el('span', 'card-name', name));
+    var pts = el('span', 'card-score');
+    pts.appendChild(el('small', null, T.points));
+    pts.appendChild(el('b', null, score + '/' + TOTAL));
+    top.appendChild(pts);
+    card.appendChild(top);
+    var pic = el('div', 'card-art');
+    pic.innerHTML = '<svg viewBox="0 0 160 110" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + CARD_ART[v.k] + '</svg>';
+    card.appendChild(pic);
+    card.appendChild(el('p', 'card-type', T.type));
+    card.appendChild(el('h2', 'card-title', v.t));
+    card.appendChild(el('p', 'card-flavor', v.say));
+    var foot = el('p', 'card-foot');
+    foot.appendChild(el('span', null, T.plain));
+    foot.appendChild(el('span', null, T.by));
+    card.appendChild(foot);
+    return card;
+  }
+
+  function renderCard() {
+    var T = tx(), score = ending.score, v = verdictFor(score);
+    stage.textContent = '';
+    var end = el('div', 'cardpage');
+    var card = cardFor(ending.name, score);
+    card.id = 'card';
+    end.appendChild(card);
 
     // If the score could not reach the sheet: a line to copy and send.
     if (ending.saved === 'fail' || ending.saved === 'none') {
       var send = el('div', 'send');
       send.appendChild(el('p', null, T.sendTo));
-      var line = el('p', 'result', player + ': ' + score + '/' + TOTAL + T.at + v.t + ')');
+      var line = el('p', 'result', ending.name + ': ' + score + '/' + TOTAL + T.at + v.t + ')');
       send.appendChild(line);
       var copy = el('button', 'ghost', T.copy);
       copy.type = 'button'; copy.id = 'copy';
@@ -919,14 +1106,16 @@ inner + '</svg>';
       end.appendChild(send);
     }
 
-    // The ranking itself lives on classifica.html: this page only links to it.
+    stage.appendChild(end);
+    // The ranking itself lives on classifica.html: the next button goes there.
+    dropNext();
     if (HAS_SHEET && SHOW_RANKING) {
-      var toBoard = el('a', 'btn', T.toBoard);
+      var toBoard = el('a', 'btn next', T.toBoard + ' →');
       toBoard.href = 'classifica.html';
       toBoard.id = 'to-board';
-      end.appendChild(toBoard);
+      document.body.appendChild(toBoard);
+      document.body.classList.add('answering');
     }
-    stage.appendChild(end);
   }
 
   // The flag on the picture: the same screen, in the other language.
@@ -937,6 +1126,8 @@ inner + '</svg>';
     else if (view === 'ask') renderAsk();
     else if (view === 'answer') renderAnswer();
     else if (view === 'end') renderEnd();
+    else if (view === 'card') renderCard();
+    else if (view === 'preview') preview(location.hash === '#carte');
     paintLights();
     var back = focused && document.getElementById(focused);
     if (back) back.focus({ preventScroll: true });
@@ -979,14 +1170,24 @@ inner + '</svg>';
     }
   })();
 
-  /* ---- #scene: every stop's picture on one page, for a look at the drawings ---- */
-  function preview() {
+  /* ---- #scene: every stop's picture on one page, for a look at the drawings. #carte: the four result cards. ---- */
+  function preview(cards) {
     playing = false; view = 'preview';
     setLang(lang);
     document.body.className = 't-night';
     art.hidden = true;
+    scene.className = 'solo';
     stage.textContent = '';
     var wrap = el('div', 'preview');
+    if (cards) {
+      wrap.className = 'cardpage';
+      VERDICTS.forEach(function (v) { wrap.appendChild(cardFor(lang === 'it' ? 'Nonna Maria' : 'Bestefar Olav', v.min)); });
+      // and one with the longest name a player can type: 24 letters
+      wrap.appendChild(cardFor('Massimiliano Alessandro X'.slice(0, 24), 8));
+      stage.appendChild(wrap);
+      paintLights();
+      return;
+    }
     STOPS.forEach(function (s, n) {
       var fig = el('figure');
       var a = el('div', 'art');
@@ -1004,8 +1205,9 @@ inner + '</svg>';
     forgetRun();
     try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
   }
-  var run = location.hash === '#scene' ? null : loadRun();
-  if (location.hash === '#scene') preview(); else if (run) resume(run); else start();
+  var look = location.hash === '#scene' || location.hash === '#carte';
+  var run = look ? null : loadRun();
+  if (look) preview(location.hash === '#carte'); else if (run) resume(run); else start();
 })();
 </script>
 </body>
