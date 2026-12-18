@@ -653,7 +653,8 @@ inner + '</svg>';
       sendTo: 'Manda il risultato a Fabrizio per entrare in classifica:', at: ' al Quizzone di Natale (',
       copy: 'Copia', copied: 'Copiato', selected: 'Selezionato: copialo', toBoard: 'Vai alla classifica',
       seeResult: 'Scopri il tuo risultato', type: 'Tipo natalizio', myCard: 'Rivedi la tua carta', by: 'Henrik e Fabrizio', points: 'Punti', save: 'Scarica', board: 'Classifica', file: 'carta-quizzone-di-natale',
-      which: 'Quale quiz?', grown: 'Grandi', kid: 'Bambini', kidTag: 'Quiz bambini' },
+      which: 'Quale quiz?', grown: 'Grandi', kid: 'Bambini', kidTag: 'Quiz bambini',
+      myCards: 'Vedi le tue carte', tapCard: 'Tocca una carta per aprirla', back: 'Indietro' },
     no: { plain: 'Den store julequizen', html: 'nb', lights: 'Poeng',
       eve: 'Julaften', intro: 'I år er Henrik og Fabrizio julenisser, og det er én siste gave igjen å levere. Du er hjelpenissen deres.',
       namePh: 'Navnet ditt', go: 'Start', wait: 'Et øyeblikk …',
@@ -664,7 +665,8 @@ inner + '</svg>';
       sendTo: 'Send resultatet til Fabrizio for å komme med på listen:', at: ' på julequizen (',
       copy: 'Kopier', copied: 'Kopiert', selected: 'Markert: kopier det', toBoard: 'Se resultatlisten',
       seeResult: 'Se resultatet ditt', type: 'Juletype', myCard: 'Se kortet ditt igjen', by: 'Henrik og Fabrizio', points: 'Poeng', save: 'Last ned', board: 'Resultatliste', file: 'julequiz-kort',
-      which: 'Hvilken quiz?', grown: 'Voksne', kid: 'Barn', kidTag: 'Barnequiz' }
+      which: 'Hvilken quiz?', grown: 'Voksne', kid: 'Barn', kidTag: 'Barnequiz',
+      myCards: 'Se kortene dine', tapCard: 'Trykk på et kort for å åpne det', back: 'Tilbake' }
   };
   var LANG_KEY = 'quizzone-lingua';
   var lang = (function () {
@@ -706,6 +708,22 @@ inner + '</svg>';
     } catch (e) { return null; }
   }
   function forgetRun() { try { localStorage.removeItem(RUN_KEY); } catch (e) {} }
+
+  // The cards this phone has collected: one per finished game ({ name, score, kids }), oldest first.
+  var CARDS_KEY = 'quizzone-carte';
+  function loadCards() {
+    try {
+      var list = JSON.parse(localStorage.getItem(CARDS_KEY) || '[]');
+      if (!Array.isArray(list)) return [];
+      return list.filter(function (c) { return c && typeof c.name === 'string' && c.name && c.score >= 0 && c.score <= TOTAL; }).slice(-50);
+    } catch (e) { return []; }
+  }
+  function addCard(c) {
+    var key = c.name.trim().toLowerCase();
+    var list = loadCards().filter(function (o) { return o.name.trim().toLowerCase() !== key; });
+    list.push({ name: c.name, score: c.score, kids: !!c.kids });
+    try { localStorage.setItem(CARDS_KEY, JSON.stringify(list)); } catch (e) {}
+  }
 
   var scene = document.getElementById('scene');
   var art = document.getElementById('art');
@@ -873,9 +891,11 @@ inner + '</svg>';
     if (!played) return;
     var more = el('div', 'langs');
     if (last) {
-      var again = el('button', 'ghost', T.myCard);
+      // one card: straight to it. More than one (the phone played with several names): to the whole collection.
+      var many = loadCards().length > 1;
+      var again = el('button', 'ghost', many ? T.myCards : T.myCard);
       again.type = 'button'; again.id = 'start-card';
-      again.addEventListener('click', function () { ending = last; showCard(true); });
+      again.addEventListener('click', function () { if (many) showCards(); else { ending = last; showCard(true); } });
       more.appendChild(again);
     }
     if (HAS_SHEET && SHOW_RANKING) {
@@ -1039,6 +1059,7 @@ inner + '</svg>';
     playing = false; view = 'end';
     ending = { name: player, score: score, kids: kids, saved: HAS_SHEET ? 'saving' : 'none' };
     saveRun();
+    addCard(ending);
     setScene('roof', 'roof', 'up', true, true);
     renderEnd();
     paintLights();
@@ -1071,6 +1092,54 @@ inner + '</svg>';
     try { window.scrollTo(0, 0); } catch (e) {}
   }
 
+  // Every card this phone has collected, newest first. A tap opens one, where it can be saved.
+  function showCards() {
+    view = 'cards';
+    dropNext();
+    document.body.classList.remove('answering');
+    art.hidden = true;
+    lights.parentNode.hidden = true;
+    document.getElementById('flag').hidden = false;
+    scene.className = 'solo';
+    void scene.offsetWidth;
+    scene.className = 'solo enter-zoom';
+    snowEl.classList.add('on');
+    renderCards();
+    try { window.scrollTo(0, 0); } catch (e) {}
+  }
+  function renderCards() {
+    var T = tx();
+    stage.textContent = '';
+    var wrap = el('div', 'cardpage');
+    wrap.appendChild(el('p', 'count', T.tapCard));
+    loadCards().reverse().forEach(function (c, n) {
+      var card = cardFor(c.name, c.score, c.kids);
+      card.id = 'card-' + n; card.tabIndex = 0; card.setAttribute('role', 'button'); card.style.cursor = 'pointer';
+      function open() {
+        ending = last && last.name === c.name ? last : { name: c.name, score: c.score, kids: c.kids, saved: HAS_SHEET ? 'ok' : 'none' };
+        showCard(true);
+      }
+      card.addEventListener('click', open);
+      card.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+      wrap.appendChild(card);
+    });
+    stage.appendChild(wrap);
+    dropNext();
+    var bar = el('div', 'next pair');
+    var back = el('button', 'ghost', '← ' + T.back);
+    back.type = 'button'; back.id = 'cards-back';
+    back.addEventListener('click', function () { start(); });
+    bar.appendChild(back);
+    if (HAS_SHEET && SHOW_RANKING) {
+      var toBoard = el('a', 'btn', T.board + ' →');
+      toBoard.href = 'classifica.html';
+      toBoard.id = 'to-board';
+      bar.appendChild(toBoard);
+    }
+    document.body.appendChild(bar);
+    document.body.classList.add('answering');
+  }
+
   // Back where this phone left off.
   function resume(r) {
     player = r.player; kids = !!r.kids; results = r.results.map(Boolean); i = Math.min(r.i, TOTAL - 1); ending = null;
@@ -1079,6 +1148,7 @@ inner + '</svg>';
       played = true;
       var score = results.slice(0, TOTAL).filter(Boolean).length;
       last = { name: player, score: score, kids: kids, saved: HAS_SHEET ? r.saved : 'none' };
+      addCard(last); // also a game finished before the collection existed
       // a score that never reached the sheet gets one more quiet try
       if (HAS_SHEET && r.saved !== 'ok' && r.saved !== 'taken') {
         saveScore(player, score, kids).then(function (x) { if (x.ok || x.taken) { last.saved = r.saved = x.ok ? 'ok' : 'taken'; try { localStorage.setItem(RUN_KEY, JSON.stringify(r)); } catch (e) {} } });
@@ -1344,6 +1414,7 @@ inner + '</svg>';
     else if (view === 'answer') renderAnswer();
     else if (view === 'end') renderEnd();
     else if (view === 'card') renderCard();
+    else if (view === 'cards') renderCards();
     else if (view === 'preview') preview(location.hash === '#carte');
     paintLights();
     var back = focused && document.getElementById(focused);
@@ -1424,6 +1495,7 @@ inner + '</svg>';
   // ?nuovo at the end of the link: forget this phone's run and start over (for testing).
   if (/[?&]nuovo\b/.test(location.search)) {
     forgetRun();
+    try { localStorage.removeItem(CARDS_KEY); } catch (e) {}
     try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
   }
   var look = location.hash === '#scene' || location.hash === '#carte';
