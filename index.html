@@ -121,7 +121,6 @@
   .story { margin: 0; max-width: 40ch; font-weight: 600; font-size: clamp(1.3rem, 5.4vw, 1.55rem); line-height: 1.3; color: var(--cream); text-wrap: pretty; }
   .story.big { font-size: clamp(1.6rem, 7vw, 2rem); line-height: 1.2; } /* the last page: the present is delivered */
   .q { font-weight: 600; font-size: clamp(1.35rem, 5vw, 1.7rem); line-height: 1.25; margin: 0; text-wrap: balance; }
-  .q.small { font-size: 1.15rem; } /* the name question on the first page: the story above it leads */
   #stage { display: flex; flex-direction: column; gap: 16px; }
 
   .text {
@@ -150,6 +149,10 @@
   .btn { appearance: none; font: inherit; font-weight: 600; cursor: pointer; color: #1B1608; background: var(--gold); border: 0; border-radius: 6px; padding: 12px 22px; text-decoration: none; display: inline-block; }
   .btn:disabled { opacity: .6; cursor: default; }
   .langs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .picks { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+  .picks .langs { gap: 6px; flex-wrap: nowrap; }
+  .picks .ghost { padding: .5rem .8rem; white-space: nowrap; }
+  .picks .flagpick { font-size: 1.25rem; line-height: 1; padding: .4rem .7rem; }
   .langs .ghost[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
   a.ghost { display: inline-block; align-self: flex-start; text-decoration: none; }
   .ghost { appearance: none; font: inherit; font-size: 0.9rem; font-weight: 500; cursor: pointer; color: var(--cream); background: transparent; border: 1.5px solid var(--ground-3); border-radius: 6px; padding: 8px 14px; }
@@ -191,7 +194,9 @@
   .card-title { margin: 0; min-height: 2.2em; font-family: var(--display); font-weight: 700; font-size: clamp(1.5rem, 6.5vw, 1.9rem); line-height: 1.1; text-wrap: balance; }
   .card-flavor { margin: 0; min-height: 4.05em; font-style: italic; font-size: .95rem; line-height: 1.35; border-top: 1.5px solid rgba(27, 22, 8, .2); padding-top: .55rem; }
   .card-type { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
-  .card-tag { flex: none; white-space: nowrap; background: #1B1608; color: #F4F0E6; border-radius: 99px; padding: 0 .5rem; }
+  /* a small gold plate; it does not move, only the score does */
+  .card-tag { flex: none; white-space: nowrap; color: #3A2800; border-radius: 99px; padding: 0 .5rem;
+    background: linear-gradient(135deg, #F8E7A8, #D9A514 40%, #F5DC85 65%, #B8860B); box-shadow: inset 0 0 0 1px #8A5F00; }
   .card-foot { margin-top: auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 .6rem; }
   .card-foot span { white-space: nowrap; }
   .send { align-self: stretch; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; background: var(--ground-2); border-radius: 6px; padding: 14px 16px; }
@@ -640,7 +645,7 @@ inner + '</svg>';
   var TEXT = {
     it: { plain: 'Il Quizzone di Natale', html: 'it', lights: 'Punteggio',
       eve: 'Vigilia di Natale', intro: "Quest'anno i Babbi Natale sono Henrik e Fabrizio, e c'è un ultimo regalo da consegnare. Tu sei l'elfo/elfa che li aiuta.",
-      askName: 'Come ti chiami?', namePh: 'Il tuo nome', go: 'Parti', wait: 'Un attimo…',
+      namePh: 'Il tuo nome', go: 'Parti', wait: 'Un attimo…',
       taken: function (v) { return '«' + v + '» ha già giocato. Ognuno gioca una volta sola: se sei un’altra persona, scrivi un nome diverso.'; },
       step: function (n, t) { return 'Tappa ' + n + ' di ' + t + ' · '; }, stepMark: function (n, ok) { return 'Tappa ' + n + ': ' + (ok ? 'giusta' : 'sbagliata'); },
       right: 'Giusto: ', wrong: 'Sbagliato.', answerIs: 'La risposta giusta: ', yay: 'Bene!', meh: 'Ops!', cheers: 'Auguri!',
@@ -648,10 +653,10 @@ inner + '</svg>';
       sendTo: 'Manda il risultato a Fabrizio per entrare in classifica:', at: ' al Quizzone di Natale (',
       copy: 'Copia', copied: 'Copiato', selected: 'Selezionato: copialo', toBoard: 'Vai alla classifica',
       seeResult: 'Scopri il tuo risultato', type: 'Tipo natalizio', myCard: 'Rivedi la tua carta', by: 'Henrik e Fabrizio', points: 'Punti', save: 'Scarica', board: 'Classifica', file: 'carta-quizzone-di-natale',
-      which: 'Quale quiz?', grown: 'Grandi', kid: 'Bambini (fino a 10 anni)', kidTag: 'Quiz bambini' },
+      which: 'Quale quiz?', grown: 'Grandi', kid: 'Bambini', kidTag: 'Quiz bambini' },
     no: { plain: 'Den store julequizen', html: 'nb', lights: 'Poeng',
       eve: 'Julaften', intro: 'I år er Henrik og Fabrizio julenisser, og det er én siste gave igjen å levere. Du er hjelpenissen deres.',
-      askName: 'Hva heter du?', namePh: 'Navnet ditt', go: 'Start', wait: 'Et øyeblikk …',
+      namePh: 'Navnet ditt', go: 'Start', wait: 'Et øyeblikk …',
       taken: function (v) { return '«' + v + '» har allerede spilt. Alle spiller bare én gang: er du en annen person, skriv et annet navn.'; },
       step: function (n, t) { return 'Stopp ' + n + ' av ' + t + ' · '; }, stepMark: function (n, ok) { return 'Stopp ' + n + ': ' + (ok ? 'riktig' : 'feil'); },
       right: 'Riktig: ', wrong: 'Feil.', answerIs: 'Riktig svar: ', yay: 'Bra!', meh: 'Oi!', cheers: 'God jul!',
@@ -659,7 +664,7 @@ inner + '</svg>';
       sendTo: 'Send resultatet til Fabrizio for å komme med på listen:', at: ' på julequizen (',
       copy: 'Kopier', copied: 'Kopiert', selected: 'Markert: kopier det', toBoard: 'Se resultatlisten',
       seeResult: 'Se resultatet ditt', type: 'Juletype', myCard: 'Se kortet ditt igjen', by: 'Henrik og Fabrizio', points: 'Poeng', save: 'Last ned', board: 'Resultatliste', file: 'julequiz-kort',
-      which: 'Hvilken quiz?', grown: 'Voksne', kid: 'Barn (opptil 10 år)', kidTag: 'Barnequiz' }
+      which: 'Hvilken quiz?', grown: 'Voksne', kid: 'Barn', kidTag: 'Barnequiz' }
   };
   var LANG_KEY = 'quizzone-lingua';
   var lang = (function () {
@@ -725,6 +730,7 @@ inner + '</svg>';
     art.className = 'art a-' + artKey;
     art.hidden = false;
     lights.parentNode.hidden = false;
+    document.getElementById('flag').hidden = false;
     art.innerHTML = picture(artKey);
     scene.className = '';
     void scene.offsetWidth;
@@ -788,6 +794,9 @@ inner + '</svg>';
     playing = false; view = 'start';
     setLang(lang);
     setScene('night', 'lapland', 'fade', true, false);
+    // The first page has no string of lights (it comes on with the first question) and no flag on the picture (the language is picked just below).
+    lights.parentNode.hidden = true;
+    document.getElementById('flag').hidden = true;
     closeUp('lapland');
     renderStart('');
     paintLights();
@@ -800,9 +809,10 @@ inner + '</svg>';
     var pick = el('div', 'langs');
     pick.setAttribute('role', 'group');
     pick.setAttribute('aria-label', 'Lingua / Språk');
-    [['it', '🇮🇹 Italiano'], ['no', '🇳🇴 Norsk']].forEach(function (L) {
-      var b = el('button', 'ghost', L[1]);
+    [['it', '🇮🇹', 'Italiano'], ['no', '🇳🇴', 'Norsk']].forEach(function (L) {
+      var b = el('button', 'ghost flagpick', L[1]);
       b.type = 'button'; b.id = 'lang-' + L[0];
+      b.setAttribute('aria-label', L[2]); b.title = L[2];
       b.setAttribute('aria-pressed', String(lang === L[0]));
       b.addEventListener('click', function () {
         if (lang === L[0]) return;
@@ -810,9 +820,6 @@ inner + '</svg>';
       });
       pick.appendChild(b);
     });
-    stage.appendChild(pick);
-    stage.appendChild(el('p', 'count', T.eve));
-    stage.appendChild(el('p', 'story', T.intro));
     var which = el('div', 'langs');
     which.setAttribute('role', 'group');
     which.setAttribute('aria-label', T.which);
@@ -826,8 +833,12 @@ inner + '</svg>';
       });
       which.appendChild(b);
     });
-    stage.appendChild(which);
-    stage.appendChild(el('h2', 'q small', T.askName));
+    // language on the left, which quiz on the right: one row
+    var picks = el('div', 'picks');
+    picks.appendChild(pick); picks.appendChild(which);
+    stage.appendChild(picks);
+    stage.appendChild(el('p', 'count', T.eve));
+    stage.appendChild(el('p', 'story', T.intro));
     var form = el('form', 'row');
     form.autocomplete = 'off';
     var input = el('input', 'text');
@@ -880,6 +891,8 @@ inner + '</svg>';
   function begin() {
     if (playing) return;
     i = 0; results = []; ending = null; playing = true;
+    lights.parentNode.hidden = false;
+    document.getElementById('flag').hidden = false;
     wideShot(function () { ask(true); });
   }
 
@@ -1049,6 +1062,7 @@ inner + '</svg>';
     document.body.classList.remove('answering');
     art.hidden = true;
     lights.parentNode.hidden = true; // the string of lights makes room for the card
+    document.getElementById('flag').hidden = false;
     scene.className = 'solo';
     void scene.offsetWidth;
     scene.className = 'solo enter-zoom';
@@ -1232,8 +1246,11 @@ inner + '</svg>';
       font(F.small, 1.34); c.fillStyle = MUTED; c.fillText(T.type.toUpperCase(), X, y + 12.4);
       if (kids) {
         var tag = T.kidTag.toUpperCase(), tagW = width(tag) + 16;
-        c.fillStyle = INK; box(X + CW - tagW, y, tagW, 16.8, 8.4); c.fill();
-        c.fillStyle = '#F4F0E6'; c.fillText(tag, X + CW - tagW + 8, y + 12.4);
+        var plate = c.createLinearGradient(X + CW - tagW, y, X + CW, y + 16.8);
+        [[0, '#F8E7A8'], [.4, '#D9A514'], [.65, '#F5DC85'], [1, '#B8860B']].forEach(function (s) { plate.addColorStop(s[0], s[1]); });
+        c.fillStyle = plate; box(X + CW - tagW, y, tagW, 16.8, 8.4); c.fill();
+        c.strokeStyle = '#8A5F00'; c.lineWidth = 1; box(X + CW - tagW + .5, y + .5, tagW - 1, 15.8, 7.9); c.stroke();
+        c.fillStyle = '#3A2800'; c.fillText(tag, X + CW - tagW + 8, y + 12.4);
         c.fillStyle = MUTED;
       }
       y += 16.8 + GAP;
@@ -1381,11 +1398,13 @@ inner + '</svg>';
     var wrap = el('div', 'preview');
     if (cards) {
       wrap.className = 'cardpage';
-      VERDICTS.forEach(function (v) { wrap.appendChild(cardFor(lang === 'it' ? 'Nonna Maria' : 'Bestefar Olav', v.min)); });
+      // every card there is: each of the four types, from the grown-ups' quiz and then from the children's
+      VERDICTS.forEach(function (v) {
+        wrap.appendChild(cardFor(lang === 'it' ? 'Nonna Maria' : 'Bestefar Olav', v.min));
+        wrap.appendChild(cardFor(lang === 'it' ? 'Sofia' : 'Emma', v.min, true));
+      });
       // and one with the longest name a player can type: 24 letters
       wrap.appendChild(cardFor('Massimiliano Alessandro X'.slice(0, 24), 8));
-      // and one from the children's quiz
-      wrap.appendChild(cardFor(lang === 'it' ? 'Sofia' : 'Emma', 9, true));
       stage.appendChild(wrap);
       paintLights();
       return;
