@@ -199,9 +199,6 @@
   .card-title { margin: 0; min-height: 2.2em; font-family: var(--display); font-weight: 700; font-size: clamp(1.5rem, 6.5vw, 1.9rem); line-height: 1.1; text-wrap: balance; }
   .card-flavor { margin: 0; min-height: 4.05em; font-style: italic; font-size: .95rem; line-height: 1.35; border-top: 1.5px solid rgba(27, 22, 8, .2); padding-top: .55rem; }
   .card-type { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
-  /* a small gold plate; it does not move, only the score does */
-  .card-tag { flex: none; white-space: nowrap; color: #3A2800; border-radius: 99px; padding: 0 .5rem;
-    background: linear-gradient(135deg, #F8E7A8, #D9A514 40%, #F5DC85 65%, #B8860B); box-shadow: inset 0 0 0 1px #8A5F00; }
   .card-foot { margin-top: auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 .6rem; }
   .card-foot span { white-space: nowrap; }
   .send { align-self: stretch; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; background: var(--ground-2); border-radius: 6px; padding: 14px 16px; }
@@ -492,91 +489,60 @@ inner + '</svg>';
 
   /* ---- The run: one stop per question, in Italian (it) and Norwegian (no) ----
      Eight questions both families can answer, one Norwegian (the TV film) and one Italian (panettone).
-     The right answer (a) is at the same place in both languages. */
-  // kid: the children's question at the same stop, with three answers.
+     The right answer (a) is at the same place in both languages, and spread over A–D (D B A C B D C A D B): move one, move the others to keep it so. */
   var STOPS = [
-    { theme: "night", art: "lapland", snow: true, enter: "fade", a: 2,
+    { theme: "night", art: "lapland", snow: true, enter: "fade", a: 3,
       it: { place: "Lapponia", action: "Sali sulla slitta",
-        q: "In quale paese si trova Rovaniemi, il villaggio di Babbo Natale?", o: ["Norvegia", "Svezia", "Finlandia", "Islanda"] },
+        q: "In quale paese si trova Rovaniemi, il villaggio di Babbo Natale?", o: ["Norvegia", "Svezia", "Islanda", "Finlandia"] },
       no: { place: "Lappland", action: "Sett deg i sleden",
-        q: "Hvilket land ligger Rovaniemi, julenissens landsby, i?", o: ["Norge", "Sverige", "Finland", "Island"] },
-      kid: { a: 0,
-        it: { q: "In quale paese si trova il villaggio di Babbo Natale?", o: ["Finlandia", "Spagna", "Egitto"] },
-        no: { q: "Hvilket land ligger landsbyen til julenissen i?", o: ["Finland", "Spania", "Egypt"] } } },
+        q: "Hvilket land ligger Rovaniemi, julenissens landsby, i?", o: ["Norge", "Sverige", "Island", "Finland"] } },
     { theme: "sky", art: "flight", snow: false, enter: "right", a: 1,
       it: { place: "In volo", action: "Scendi tra le stelle",
         q: "Quante renne trainano la slitta di Babbo Natale, senza contare Rudolph?", o: ["Sei", "Otto", "Nove", "Dodici"] },
       no: { place: "I lufta", action: "Gå ned mot stjernene",
-        q: "Hvor mange reinsdyr trekker julenissens slede, uten å telle Rudolf?", o: ["Seks", "Åtte", "Ni", "Tolv"] },
-      kid: { a: 1,
-        it: { q: "Quante renne trainano la slitta di Babbo Natale, contando anche Rudolph?", o: ["Quattro", "Nove", "Venti"] },
-        no: { q: "Hvor mange reinsdyr trekker sleden til julenissen, når vi teller med Rudolf?", o: ["Fire", "Ni", "Tjue"] } } },
-    { theme: "sky", art: "stars", snow: false, enter: "down", a: 1,
+        q: "Hvor mange reinsdyr trekker julenissens slede, uten å telle Rudolf?", o: ["Seks", "Åtte", "Ni", "Tolv"] } },
+    { theme: "sky", art: "stars", snow: false, enter: "down", a: 0,
       it: { place: "Tra le stelle", action: "Atterra sul tetto",
-        q: "Da quale paese viene «Astro del ciel» (in originale «Stille Nacht»)?", o: ["Germania", "Austria", "Svizzera", "Inghilterra"] },
+        q: "Da quale paese viene «Astro del ciel» (in originale «Stille Nacht»)?", o: ["Austria", "Germania", "Svizzera", "Inghilterra"] },
       no: { place: "Blant stjernene", action: "Land på taket",
-        q: "Hvilket land kommer «Glade jul» (på originalspråket «Stille Nacht») fra?", o: ["Tyskland", "Østerrike", "Sveits", "England"] },
-      kid: { a: 0,
-        it: { q: "Che cosa hanno seguito i Re Magi per trovare Gesù bambino?", o: ["Una stella", "Una mappa", "Un gatto"] },
-        no: { q: "Hva fulgte de tre vise menn for å finne Jesusbarnet?", o: ["En stjerne", "Et kart", "En katt"] } } },
-    { theme: "roof", art: "roof", snow: true, enter: "down", a: 0,
+        q: "Hvilket land kommer «Glade jul» (på originalspråket «Stille Nacht») fra?", o: ["Østerrike", "Tyskland", "Sveits", "England"] } },
+    { theme: "roof", art: "roof", snow: true, enter: "down", a: 2,
       it: { place: "Sul tetto", action: "Calati nel camino",
-        q: "A quale santo si ispira Babbo Natale?", o: ["San Nicola", "San Francesco", "Santa Lucia", "San Giorgio"] },
+        q: "A quale santo si ispira Babbo Natale?", o: ["San Francesco", "Santa Lucia", "San Nicola", "San Giorgio"] },
       no: { place: "På taket", action: "Klatre ned pipa",
-        q: "Hvilken helgen bygger julenissen (Santa Claus) på?", o: ["Sankt Nikolas", "Frans av Assisi", "Santa Lucia", "Sankt Georg"] },
-      kid: { a: 2,
-        it: { q: "Da dove entra in casa Babbo Natale?", o: ["Dalla finestra", "Dal garage", "Dal camino"] },
-        no: { q: "Hvordan kommer julenissen inn i huset?", o: ["Gjennom vinduet", "Gjennom garasjen", "Gjennom pipa"] } } },
+        q: "Hvilken helgen bygger julenissen (Santa Claus) på?", o: ["Frans av Assisi", "Santa Lucia", "Sankt Nikolas", "Sankt Georg"] } },
     // The Norwegian one: NRK shows this film almost every Christmas Eve since 1975.
-    { theme: "soot", art: "chimney", snow: false, enter: "down", a: 0,
+    { theme: "soot", art: "chimney", snow: false, enter: "down", a: 1,
       it: { place: "Nel camino", action: "Esci dal camino",
-        q: "Quale film va in onda in Norvegia ogni vigilia di Natale?", o: ["Tre nocciole per Cenerentola", "Mamma, ho perso l'aereo", "Il Grinch", "Una poltrona per due"] },
+        q: "Quale film va in onda in Norvegia ogni vigilia di Natale?", o: ["Mamma, ho perso l'aereo", "Tre nocciole per Cenerentola", "Il Grinch", "Una poltrona per due"] },
       no: { place: "I pipa", action: "Gå ut av peisen",
-        q: "Hvilken film går på NRK hver julaften?", o: ["Tre nøtter til Askepott", "Alene hjemme", "Grevinnen og hovmesteren", "Grinchen"] },
-      kid: { a: 1,
-        it: { q: "Di che colore è il vestito di Babbo Natale?", o: ["Giallo", "Rosso", "Viola"] },
-        no: { q: "Hvilken farge har drakten til julenissen?", o: ["Gul", "Rød", "Lilla"] } } },
-    { theme: "hearth", art: "hearth", snow: false, enter: "down", a: 2,
+        q: "Hvilken film går på NRK hver julaften?", o: ["Alene hjemme", "Tre nøtter til Askepott", "Grevinnen og hovmesteren", "Grinchen"] } },
+    { theme: "hearth", art: "hearth", snow: false, enter: "down", a: 3,
       it: { place: "In salotto", action: "Avvicinati al presepe",
-        q: "Quale di questi doni NON portarono i Re Magi?", o: ["Oro", "Incenso", "Argento", "Mirra"] },
+        q: "Quale di questi doni NON portarono i Re Magi?", o: ["Oro", "Incenso", "Mirra", "Argento"] },
       no: { place: "I stua", action: "Gå bort til krybba",
-        q: "Hvilken av disse gavene hadde IKKE de tre vise menn med seg?", o: ["Gull", "Røkelse", "Sølv", "Myrra"] },
-      kid: { a: 0,
-        it: { q: "In quale mese è Natale?", o: ["Dicembre", "Luglio", "Marzo"] },
-        no: { q: "Hvilken måned er det jul?", o: ["Desember", "Juli", "Mars"] } } },
-    { theme: "hearth", art: "crib", snow: false, enter: "zoom", exit: "door", a: 0,
+        q: "Hvilken av disse gavene hadde IKKE de tre vise menn med seg?", o: ["Gull", "Røkelse", "Myrra", "Sølv"] } },
+    { theme: "hearth", art: "crib", snow: false, enter: "zoom", exit: "door", a: 2,
       it: { place: "Davanti al presepe", action: "Apri la porta della cucina",
-        q: "Chi ha scritto «Canto di Natale», la storia di Scrooge?", o: ["Charles Dickens", "Hans Christian Andersen", "Mark Twain", "Lewis Carroll"] },
+        q: "Chi ha scritto «Canto di Natale», la storia di Scrooge?", o: ["Hans Christian Andersen", "Mark Twain", "Charles Dickens", "Lewis Carroll"] },
       no: { place: "Ved krybba", action: "Åpne kjøkkendøra",
-        q: "Hvem skrev «Et juleeventyr», historien om Scrooge?", o: ["Charles Dickens", "H.C. Andersen", "Mark Twain", "Lewis Carroll"] },
-      kid: { a: 2,
-        it: { q: "Chi è il bambino nel presepe?", o: ["Un elfo", "Babbo Natale", "Gesù"] },
-        no: { q: "Hvem er barnet i krybba?", o: ["En smånisse", "Julenissen", "Jesus"] } } },
+        q: "Hvem skrev «Et juleeventyr», historien om Scrooge?", o: ["H.C. Andersen", "Mark Twain", "Charles Dickens", "Lewis Carroll"] } },
     // The Italian one.
     { theme: "kitchen", art: "table", snow: false, enter: "zoom", a: 0,
       it: { place: "In cucina", action: "Assaggia il panettone",
         q: "Da quale città viene il panettone?", o: ["Milano", "Verona", "Torino", "Napoli"] },
       no: { place: "På kjøkkenet", action: "Smak på panettonen",
-        q: "Hvilken by kommer den italienske julekaken panettone fra?", o: ["Milano", "Verona", "Torino", "Napoli"] },
-      kid: { a: 0,
-        it: { q: "Che cosa si usa per fare il naso del pupazzo di neve?", o: ["Una carota", "Una banana", "Un cucchiaio"] },
-        no: { q: "Hva bruker vi til nesen på snømannen?", o: ["En gulrot", "En banan", "En skje"] } } },
-    { theme: "kitchen", art: "pot", snow: false, enter: "zoom", a: 1,
+        q: "Hvilken by kommer den italienske julekaken panettone fra?", o: ["Milano", "Verona", "Torino", "Napoli"] } },
+    { theme: "kitchen", art: "pot", snow: false, enter: "zoom", a: 3,
       it: { place: "Ai fornelli", action: "Sbircia nella pentola",
-        q: "Chi cantava «White Christmas» nel 1942?", o: ["Frank Sinatra", "Bing Crosby", "Elvis Presley", "Dean Martin"] },
+        q: "Chi cantava «White Christmas» nel 1942?", o: ["Frank Sinatra", "Elvis Presley", "Dean Martin", "Bing Crosby"] },
       no: { place: "Ved komfyren", action: "Kikk i gryta",
-        q: "Hvem sang «White Christmas» i 1942?", o: ["Frank Sinatra", "Bing Crosby", "Elvis Presley", "Dean Martin"] },
-      kid: { a: 1,
-        it: { q: "Chi aiuta Babbo Natale a fare i giocattoli?", o: ["I pinguini", "Gli elfi", "I pirati"] },
-        no: { q: "Hvem hjelper julenissen med å lage lekene?", o: ["Pingvinene", "Smånissene", "Sjørøverne"] } } },
-    { theme: "pine", art: "tree", snow: false, enter: "right", a: 0,
+        q: "Hvem sang «White Christmas» i 1942?", o: ["Frank Sinatra", "Elvis Presley", "Dean Martin", "Bing Crosby"] } },
+    { theme: "pine", art: "tree", snow: false, enter: "right", a: 1,
       it: { place: "Sotto l'albero", action: "Lascia il regalo",
-        q: "Da quale paese viene la tradizione dell'albero di Natale in casa?", o: ["Germania", "Inghilterra", "Norvegia", "Stati Uniti"] },
+        q: "Da quale paese viene la tradizione dell'albero di Natale in casa?", o: ["Inghilterra", "Germania", "Norvegia", "Stati Uniti"] },
       no: { place: "Under treet", action: "Legg gaven under treet",
-        q: "Hvilket land kommer tradisjonen med juletre inne i huset fra?", o: ["Tyskland", "England", "Norge", "USA"] },
-      kid: { a: 1,
-        it: { q: "Che cosa si trova sotto l'albero la mattina di Natale?", o: ["Le scarpe", "I regali", "La neve"] },
-        no: { q: "Hva ligger under juletreet?", o: ["Skoene", "Gavene", "Snøen"] } } }
+        q: "Hvilket land kommer tradisjonen med juletre inne i huset fra?", o: ["England", "Tyskland", "Norge", "USA"] } }
   ];
   /* k: the picture on the result card (CARD_ART) and the colour of its frame. say: the line under the title. */
   var VERDICTS = [
@@ -659,7 +625,6 @@ inner + '</svg>';
       sendTo: 'Manda il risultato a Fabrizio per entrare in classifica:', at: ' al Quizzone di Natale (',
       copy: 'Copia', copied: 'Copiato', selected: 'Selezionato: copialo', toBoard: 'Vai alla classifica',
       seeResult: 'Scopri il tuo risultato', type: 'Tipo natalizio', myCard: 'Rivedi la tua carta', by: 'Henrik e Fabrizio', points: 'Punti', save: 'Scarica', board: 'Classifica', file: 'carta-quizzone-di-natale',
-      which: 'Quale quiz?', grown: 'Grandi', kid: 'Bambini', kidTag: 'Quiz bambini',
       myCards: 'Vedi le tue carte', back: 'Indietro' },
     no: { plain: 'Den store julequizen', html: 'nb', lights: 'Poeng',
       eve: 'Julaften', intro: 'I år er Henrik og Fabrizio julenisser, og det er én siste gave igjen å levere. Du er hjelpenissen deres.',
@@ -671,7 +636,6 @@ inner + '</svg>';
       sendTo: 'Send resultatet til Fabrizio for å komme med på listen:', at: ' på julequizen (',
       copy: 'Kopier', copied: 'Kopiert', selected: 'Markert: kopier det', toBoard: 'Se resultatlisten',
       seeResult: 'Se resultatet ditt', type: 'Juletype', myCard: 'Se kortet ditt igjen', by: 'Henrik og Fabrizio', points: 'Poeng', save: 'Last ned', board: 'Resultatliste', file: 'julequiz-kort',
-      which: 'Hvilken quiz?', grown: 'Voksne', kid: 'Barn', kidTag: 'Barnequiz',
       myCards: 'Se kortene dine', back: 'Tilbake' }
   };
   var LANG_KEY = 'quizzone-lingua';
@@ -702,7 +666,7 @@ inner + '</svg>';
   var RUN_KEY = 'quizzone-partita';
 
   function saveRun() {
-    var run = { player: player, kids: kids, i: i, results: results, view: view, picked: picked, saved: ending ? ending.saved : null };
+    var run = { player: player, i: i, results: results, view: view, picked: picked, saved: ending ? ending.saved : null };
     try { localStorage.setItem(RUN_KEY, JSON.stringify(run)); } catch (e) {}
   }
   function loadRun() {
@@ -715,7 +679,7 @@ inner + '</svg>';
   }
   function forgetRun() { try { localStorage.removeItem(RUN_KEY); } catch (e) {} }
 
-  // The cards this phone has collected: one per finished game ({ name, score, kids }), oldest first.
+  // The cards this phone has collected: one per finished game ({ name, score }), oldest first.
   var CARDS_KEY = 'quizzone-carte';
   function loadCards() {
     try {
@@ -727,7 +691,7 @@ inner + '</svg>';
   function addCard(c) {
     var key = c.name.trim().toLowerCase();
     var list = loadCards().filter(function (o) { return o.name.trim().toLowerCase() !== key; });
-    list.push({ name: c.name, score: c.score, kids: !!c.kids });
+    list.push({ name: c.name, score: c.score });
     try { localStorage.setItem(CARDS_KEY, JSON.stringify(list)); } catch (e) {}
   }
 
@@ -737,9 +701,7 @@ inner + '</svg>';
   var lights = document.getElementById('lights');
   var snowEl = document.getElementById('snow');
   var i = 0, results = [], player = '', round = 0, playing = false;
-  // kids: the children's quiz, picked on the first page. The same stops and pictures, an easier question at each.
-  var kids = false;
-  function quizAt(n) { var s = STOPS[n], q = kids ? s.kid : s; return { a: q.a, q: q[lang].q, o: q[lang].o }; }
+  function quizAt(n) { var s = STOPS[n]; return { a: s.a, q: s[lang].q, o: s[lang].o }; }
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -776,11 +738,11 @@ inner + '</svg>';
   }
 
   // Answers { ok }, or { ok: false, taken: true } when this name has already played.
-  async function saveScore(name, score, kids) {
+  async function saveScore(name, score) {
     if (!HAS_SHEET) return { ok: false };
     try {
       // A plain-text body keeps this a "simple" request, which Apps Script accepts from any site.
-      var r = await fetch(SHEET_URL, { method: 'POST', body: JSON.stringify({ id: playerId(), name: name, score: score, kids: !!kids }) });
+      var r = await fetch(SHEET_URL, { method: 'POST', body: JSON.stringify({ id: playerId(), name: name, score: score }) });
       var x = await r.json();
       return x || { ok: false };
     } catch (e) { return { ok: false }; }
@@ -843,22 +805,8 @@ inner + '</svg>';
       });
       pick.appendChild(b);
     });
-    var which = el('div', 'langs');
-    which.setAttribute('role', 'group');
-    which.setAttribute('aria-label', T.which);
-    [[false, 'grown', T.grown], [true, 'kid', T.kid]].forEach(function (Q) {
-      var b = el('button', 'ghost', Q[2]);
-      b.type = 'button'; b.id = 'quiz-' + Q[1];
-      b.setAttribute('aria-pressed', String(kids === Q[0]));
-      b.addEventListener('click', function () {
-        kids = Q[0];
-        Array.prototype.forEach.call(which.children, function (o) { o.setAttribute('aria-pressed', String(o === b)); });
-      });
-      which.appendChild(b);
-    });
-    // language on the left, which quiz on the right: one row
     var picks = el('div', 'picks');
-    picks.appendChild(pick); picks.appendChild(which);
+    picks.appendChild(pick);
     stage.appendChild(picks);
     stage.appendChild(el('p', 'count', T.eve));
     stage.appendChild(el('p', 'story', T.intro));
@@ -1061,7 +1009,7 @@ inner + '</svg>';
     var score = results.filter(Boolean).length;
     var mine = ++round;
     playing = false; view = 'end';
-    ending = { name: player, score: score, kids: kids, saved: HAS_SHEET ? 'saving' : 'none' };
+    ending = { name: player, score: score, saved: HAS_SHEET ? 'saving' : 'none' };
     saveRun();
     addCard(ending);
     setScene('roof', 'roof', 'up', true, true);
@@ -1071,7 +1019,7 @@ inner + '</svg>';
 
     if (ending.saved !== 'saving') return;
     var run = ending;
-    saveScore(player, score, kids).then(function (x) {
+    saveScore(player, score).then(function (x) {
       if (mine !== round) return;
       run.saved = x.ok ? 'ok' : x.taken ? 'taken' : 'fail';
       saveRun();
@@ -1116,17 +1064,17 @@ inner + '</svg>';
     stage.textContent = '';
     var wrap = el('div', 'cardpage many');
     loadCards().reverse().forEach(function (c, n) {
-      var card = cardFor(c.name, c.score, c.kids);
+      var card = cardFor(c.name, c.score);
       card.id = 'card-' + n; card.tabIndex = 0; card.setAttribute('role', 'button'); card.style.cursor = 'pointer';
       function open() {
-        ending = last && last.name === c.name ? last : { name: c.name, score: c.score, kids: c.kids, saved: HAS_SHEET ? 'ok' : 'none' };
+        ending = last && last.name === c.name ? last : { name: c.name, score: c.score, saved: HAS_SHEET ? 'ok' : 'none' };
         showCard(true);
       }
       card.addEventListener('click', open);
       card.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
       // each card with its own save button under it
       var slot = el('div', 'cardslot');
-      var save = saveButton(c.name, c.score, c.kids);
+      var save = saveButton(c.name, c.score);
       save.id = 'save-' + n;
       slot.appendChild(card); slot.appendChild(save);
       wrap.appendChild(slot);
@@ -1150,18 +1098,18 @@ inner + '</svg>';
 
   // Back where this phone left off.
   function resume(r) {
-    player = r.player; kids = !!r.kids; results = r.results.map(Boolean); i = Math.min(r.i, TOTAL - 1); ending = null;
+    player = r.player; results = r.results.map(Boolean); i = Math.min(r.i, TOTAL - 1); ending = null;
     setLang(lang);
     if (r.view === 'end' || r.view === 'card') {
       played = true;
       var score = results.slice(0, TOTAL).filter(Boolean).length;
-      last = { name: player, score: score, kids: kids, saved: HAS_SHEET ? r.saved : 'none' };
+      last = { name: player, score: score, saved: HAS_SHEET ? r.saved : 'none' };
       addCard(last); // also a game finished before the collection existed
       // a score that never reached the sheet gets one more quiet try
       if (HAS_SHEET && r.saved !== 'ok' && r.saved !== 'taken') {
-        saveScore(player, score, kids).then(function (x) { if (x.ok || x.taken) { last.saved = r.saved = x.ok ? 'ok' : 'taken'; try { localStorage.setItem(RUN_KEY, JSON.stringify(r)); } catch (e) {} } });
+        saveScore(player, score).then(function (x) { if (x.ok || x.taken) { last.saved = r.saved = x.ok ? 'ok' : 'taken'; try { localStorage.setItem(RUN_KEY, JSON.stringify(r)); } catch (e) {} } });
       }
-      player = ''; results = []; kids = false;
+      player = ''; results = [];
       start();
       return;
     }
@@ -1201,8 +1149,7 @@ inner + '</svg>';
     document.body.classList.add('answering');
   }
 
-  // kids: the card of a children's quiz, which says so with a tag beside the type.
-  function cardFor(name, score, kids) {
+  function cardFor(name, score) {
     var T = tx(), v = verdictFor(score);
     var card = el('article', 'card k-' + v.k);
     var top = el('div', 'card-top');
@@ -1217,7 +1164,6 @@ inner + '</svg>';
     card.appendChild(pic);
     var type = el('p', 'card-type');
     type.appendChild(el('span', null, T.type));
-    if (kids) type.appendChild(el('span', 'card-tag', T.kidTag));
     card.appendChild(type);
     card.appendChild(el('h2', 'card-title', v.t));
     card.appendChild(el('p', 'card-flavor', v.say));
@@ -1231,7 +1177,7 @@ inner + '</svg>';
   /* ---- The card as a picture (PNG), to keep or send ----
      Drawn by hand on a canvas with the same measures as the .card styles above (in px, at 16px per rem), three times as large so it stays sharp. */
   var FRAMES = { santa: '#EBCB7C', deer: '#D9925A', elf: '#4CC38A', grinch: '#A5CC5B' };
-  function cardImage(name, score, kids) {
+  function cardImage(name, score) {
     var T = tx(), v = verdictFor(score), INK = '#1B1608', MUTED = '#5A5140', K = 3;
     var W = 368, B = 10.4, X = B + 12.8, CW = W - 2 * X, GAP = 9.6;
     var F = { name: '600 16.8px Figtree', label: '600 9.9px Figtree', num: '700 25.6px "Bodoni Moda"', small: '600 11.2px Figtree',
@@ -1322,15 +1268,6 @@ inner + '</svg>';
 
       // type, title, the line about it
       font(F.small, 1.34); c.fillStyle = MUTED; c.fillText(T.type.toUpperCase(), X, y + 12.4);
-      if (kids) {
-        var tag = T.kidTag.toUpperCase(), tagW = width(tag) + 16;
-        var plate = c.createLinearGradient(X + CW - tagW, y, X + CW, y + 16.8);
-        [[0, '#F8E7A8'], [.4, '#D9A514'], [.65, '#F5DC85'], [1, '#B8860B']].forEach(function (s) { plate.addColorStop(s[0], s[1]); });
-        c.fillStyle = plate; box(X + CW - tagW, y, tagW, 16.8, 8.4); c.fill();
-        c.strokeStyle = '#8A5F00'; c.lineWidth = 1; box(X + CW - tagW + .5, y + .5, tagW - 1, 15.8, 7.9); c.stroke();
-        c.fillStyle = '#3A2800'; c.fillText(tag, X + CW - tagW + 8, y + 12.4);
-        c.fillStyle = MUTED;
-      }
       y += 16.8 + GAP;
       font(F.title); c.fillStyle = INK;
       titleLines.forEach(function (s, n) { c.fillText(s, X, y + 26.4 + n * 33.4); });
@@ -1364,8 +1301,8 @@ inner + '</svg>';
 
   // The button that saves a card as a picture. The picture is drawn at once, so the button can hand it over straight away
   // (a phone only opens its share sheet straight after a tap).
-  function saveButton(name, score, kids) {
-    var T = tx(), shot = cardImage(name, score, kids);
+  function saveButton(name, score) {
+    var T = tx(), shot = cardImage(name, score);
     var save = el('button', 'ghost save');
     save.type = 'button';
     save.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10M5.5 9 10 13.5 14.5 9M4 16.5h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -1378,10 +1315,10 @@ inner + '</svg>';
     var T = tx(), score = ending.score, v = verdictFor(score);
     stage.textContent = '';
     var end = el('div', 'cardpage');
-    var card = cardFor(ending.name, score, ending.kids);
+    var card = cardFor(ending.name, score);
     card.id = 'card';
     end.appendChild(card);
-    var save = saveButton(ending.name, score, ending.kids);
+    var save = saveButton(ending.name, score);
     save.id = 'save-card';
 
     // If the score could not reach the sheet: a line to copy and send.
@@ -1484,10 +1421,9 @@ inner + '</svg>';
     var wrap = el('div', 'preview');
     if (cards) {
       wrap.className = 'cardpage';
-      // every card there is: each of the four types, from the grown-ups' quiz and then from the children's
+      // every card there is: one of each of the four types
       VERDICTS.forEach(function (v) {
         wrap.appendChild(cardFor(lang === 'it' ? 'Nonna Maria' : 'Bestefar Olav', v.min));
-        wrap.appendChild(cardFor(lang === 'it' ? 'Sofia' : 'Emma', v.min, true));
       });
       // and one with the longest name a player can type: 24 letters
       wrap.appendChild(cardFor('Massimiliano Alessandro X'.slice(0, 24), 8));

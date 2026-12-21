@@ -46,7 +46,6 @@
   .rank .pos { flex: 0 0 1.8em; color: var(--soft); font-variant-numeric: tabular-nums; }
   .rank .who { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; display: flex; flex-direction: column; }
   .rank .who b { font-weight: 600; }
-  .rank .tag { display: inline-block; margin-left: .6em; vertical-align: middle; font-size: .68rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; color: var(--cream); border: 1px solid var(--soft); border-radius: 99px; padding: .1em .6em; }
   .rank .who i { font-style: normal; font-size: .9rem; color: var(--soft); }
   .rank .pts { flex: none; font-family: var(--display); font-weight: 700; font-size: 1.5rem; line-height: 1; color: var(--cream); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .rank .pts small { font-size: .6em; color: var(--soft); }
@@ -98,13 +97,13 @@
   var TEXT = {
     it: { html: 'it', locale: 'it-IT', tab: 'Classifica · Il Quizzone di Natale',
       verdicts: [[10, 'Babbo Natale in persona'], [7, 'Renna di prima fila'], [4, 'Elfo apprendista'], [0, 'Grinch in via di guarigione']],
-      kids: 'Bambini', back: 'Torna al quiz', players: 'Giocatori', avg: 'Media', perfect: 'Dieci su dieci', noName: 'Senza nome',
+      back: 'Torna al quiz', players: 'Giocatori', avg: 'Media', perfect: 'Dieci su dieci', noName: 'Senza nome',
       loading: 'Carico la classifica…', empty: 'Ancora nessun risultato. Il primo elfo è in viaggio.',
       noSheet: 'Manca l’indirizzo del foglio in config.js.', updated: 'Aggiornata alle ', auto: ' · si aggiorna da sola',
       offline: 'Non riesco a raggiungere il foglio. Riprovo tra poco.', flag: '🇳🇴', flagLabel: 'Bytt til norsk' },
     no: { html: 'nb', locale: 'nb-NO', tab: 'Resultatliste · Den store julequizen',
       verdicts: [[10, 'Julenissen selv'], [7, 'Reinsdyr på første rad'], [4, 'Hjelpenisse i lære'], [0, 'Grinchen på bedringens vei']],
-      kids: 'Barn', back: 'Tilbake til quizen', players: 'Spillere', avg: 'Snitt', perfect: 'Ti av ti', noName: 'Uten navn',
+      back: 'Tilbake til quizen', players: 'Spillere', avg: 'Snitt', perfect: 'Ti av ti', noName: 'Uten navn',
       loading: 'Henter resultatlisten …', empty: 'Ingen resultater ennå. Den første hjelpenissen er på vei.',
       noSheet: 'Adressen til regnearket mangler i config.js.', updated: 'Oppdatert ', auto: ' · oppdateres av seg selv',
       offline: 'Får ikke kontakt med regnearket. Prøver igjen snart.', flag: '🇮🇹', flagLabel: 'Passa all’italiano' }
@@ -154,7 +153,7 @@
   function paint(raw, again) {
     lastRows = raw;
     var t = T();
-    var rows = raw.map(function (r) { return { name: String(r.name || t.noName).slice(0, 40), score: Math.max(0, Math.min(TOTAL, Number(r.score) || 0)), kids: r.kids === true || r.kids === 1 }; });
+    var rows = raw.map(function (r) { return { name: String(r.name || t.noName).slice(0, 40), score: Math.max(0, Math.min(TOTAL, Number(r.score) || 0)) }; });
     var fresh = {};
     if (seen && !again) rows.forEach(function (r) { if (!seen[key(r)]) fresh[key(r)] = 1; });
     seen = {}; rows.forEach(function (r) { seen[key(r)] = 1; });
@@ -178,10 +177,7 @@
       var li = el('li', (r.score === TOTAL ? 'top' : '') + (fresh[key(r)] ? ' new' : ''));
       li.appendChild(el('span', 'pos', place + '.'));
       var who = el('span', 'who');
-      var name = el('b', null, r.name);
-      // the children's quiz says so, beside the name
-      if (r.kids) name.appendChild(el('span', 'tag', t.kids));
-      who.appendChild(name);
+      who.appendChild(el('b', null, r.name));
       who.appendChild(el('i', null, title(r.score)));
       li.appendChild(who);
       var pts = el('span', 'pts', String(r.score));
