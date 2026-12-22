@@ -487,73 +487,93 @@ inner + '</svg>';
   function picture(key) { return key === 'door' ? DOOR : svg(ART[key]); }
   var calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-  /* ---- The run: one stop per question, in Italian (it) and Norwegian (no) ----
+  /* ---- The run: one stop per question, in Italian (it), Norwegian (no) and English (en) ----
      Eight questions both families can answer, one Norwegian (the TV film) and one Italian (panettone).
-     The right answer (a) is at the same place in both languages, and spread over A–D (D B A C B D C A D B): move one, move the others to keep it so. */
+     The right answer (a) is at the same place in every language, and spread over A–D (D B A C B D C A D B): move one, move the others to keep it so. */
   var STOPS = [
     { theme: "night", art: "lapland", snow: true, enter: "fade", a: 3,
       it: { place: "Lapponia", action: "Sali sulla slitta",
         q: "In quale paese si trova Rovaniemi, il villaggio di Babbo Natale?", o: ["Norvegia", "Svezia", "Islanda", "Finlandia"] },
       no: { place: "Lappland", action: "Sett deg i sleden",
-        q: "Hvilket land ligger Rovaniemi, julenissens landsby, i?", o: ["Norge", "Sverige", "Island", "Finland"] } },
+        q: "Hvilket land ligger Rovaniemi, julenissens landsby, i?", o: ["Norge", "Sverige", "Island", "Finland"] },
+      en: { place: "Lapland", action: "Climb into the sleigh",
+        q: "Which country is Rovaniemi, Santa's home village, in?", o: ["Norway", "Sweden", "Iceland", "Finland"] } },
     { theme: "sky", art: "flight", snow: false, enter: "right", a: 1,
       it: { place: "In volo", action: "Scendi tra le stelle",
         q: "Quante renne trainano la slitta di Babbo Natale, senza contare Rudolph?", o: ["Sei", "Otto", "Nove", "Dodici"] },
       no: { place: "I lufta", action: "Gå ned mot stjernene",
-        q: "Hvor mange reinsdyr trekker julenissens slede, uten å telle Rudolf?", o: ["Seks", "Åtte", "Ni", "Tolv"] } },
+        q: "Hvor mange reinsdyr trekker julenissens slede, uten å telle Rudolf?", o: ["Seks", "Åtte", "Ni", "Tolv"] },
+      en: { place: "In the air", action: "Fly down through the stars",
+        q: "How many reindeer pull Santa's sleigh, not counting Rudolph?", o: ["Six", "Eight", "Nine", "Twelve"] } },
     { theme: "sky", art: "stars", snow: false, enter: "down", a: 0,
       it: { place: "Tra le stelle", action: "Atterra sul tetto",
         q: "Da quale paese viene «Astro del ciel» (in originale «Stille Nacht»)?", o: ["Austria", "Germania", "Svizzera", "Inghilterra"] },
       no: { place: "Blant stjernene", action: "Land på taket",
-        q: "Hvilket land kommer «Glade jul» (på originalspråket «Stille Nacht») fra?", o: ["Østerrike", "Tyskland", "Sveits", "England"] } },
+        q: "Hvilket land kommer «Glade jul» (på originalspråket «Stille Nacht») fra?", o: ["Østerrike", "Tyskland", "Sveits", "England"] },
+      en: { place: "Among the stars", action: "Land on the roof",
+        q: "Which country does “Silent Night” (originally “Stille Nacht”) come from?", o: ["Austria", "Germany", "Switzerland", "England"] } },
     { theme: "roof", art: "roof", snow: true, enter: "down", a: 2,
       it: { place: "Sul tetto", action: "Calati nel camino",
         q: "A quale santo si ispira Babbo Natale?", o: ["San Francesco", "Santa Lucia", "San Nicola", "San Giorgio"] },
       no: { place: "På taket", action: "Klatre ned pipa",
-        q: "Hvilken helgen bygger julenissen (Santa Claus) på?", o: ["Frans av Assisi", "Santa Lucia", "Sankt Nikolas", "Sankt Georg"] } },
+        q: "Hvilken helgen bygger julenissen (Santa Claus) på?", o: ["Frans av Assisi", "Santa Lucia", "Sankt Nikolas", "Sankt Georg"] },
+      en: { place: "On the roof", action: "Climb down the chimney",
+        q: "Which saint is Santa Claus based on?", o: ["Saint Francis", "Saint Lucy", "Saint Nicholas", "Saint George"] } },
     // The Norwegian one: NRK shows this film almost every Christmas Eve since 1975.
     { theme: "soot", art: "chimney", snow: false, enter: "down", a: 1,
       it: { place: "Nel camino", action: "Esci dal camino",
         q: "Quale film va in onda in Norvegia ogni vigilia di Natale?", o: ["Mamma, ho perso l'aereo", "Tre nocciole per Cenerentola", "Il Grinch", "Una poltrona per due"] },
       no: { place: "I pipa", action: "Gå ut av peisen",
-        q: "Hvilken film går på NRK hver julaften?", o: ["Alene hjemme", "Tre nøtter til Askepott", "Grevinnen og hovmesteren", "Grinchen"] } },
+        q: "Hvilken film går på NRK hver julaften?", o: ["Alene hjemme", "Tre nøtter til Askepott", "Grevinnen og hovmesteren", "Grinchen"] },
+      en: { place: "In the chimney", action: "Step out of the fireplace",
+        q: "Which film is shown on Norwegian TV every Christmas Eve?", o: ["Home Alone", "Three Wishes for Cinderella", "The Grinch", "Trading Places"] } },
     { theme: "hearth", art: "hearth", snow: false, enter: "down", a: 3,
       it: { place: "In salotto", action: "Avvicinati al presepe",
         q: "Quale di questi doni NON portarono i Re Magi?", o: ["Oro", "Incenso", "Mirra", "Argento"] },
       no: { place: "I stua", action: "Gå bort til krybba",
-        q: "Hvilken av disse gavene hadde IKKE de tre vise menn med seg?", o: ["Gull", "Røkelse", "Myrra", "Sølv"] } },
+        q: "Hvilken av disse gavene hadde IKKE de tre vise menn med seg?", o: ["Gull", "Røkelse", "Myrra", "Sølv"] },
+      en: { place: "In the living room", action: "Walk over to the nativity scene",
+        q: "Which of these gifts did the Three Wise Men NOT bring?", o: ["Gold", "Frankincense", "Myrrh", "Silver"] } },
     { theme: "hearth", art: "crib", snow: false, enter: "zoom", exit: "door", a: 2,
       it: { place: "Davanti al presepe", action: "Apri la porta della cucina",
         q: "Chi ha scritto «Canto di Natale», la storia di Scrooge?", o: ["Hans Christian Andersen", "Mark Twain", "Charles Dickens", "Lewis Carroll"] },
       no: { place: "Ved krybba", action: "Åpne kjøkkendøra",
-        q: "Hvem skrev «Et juleeventyr», historien om Scrooge?", o: ["H.C. Andersen", "Mark Twain", "Charles Dickens", "Lewis Carroll"] } },
+        q: "Hvem skrev «Et juleeventyr», historien om Scrooge?", o: ["H.C. Andersen", "Mark Twain", "Charles Dickens", "Lewis Carroll"] },
+      en: { place: "By the nativity scene", action: "Open the kitchen door",
+        q: "Who wrote “A Christmas Carol”, the story of Scrooge?", o: ["Hans Christian Andersen", "Mark Twain", "Charles Dickens", "Lewis Carroll"] } },
     // The Italian one.
     { theme: "kitchen", art: "table", snow: false, enter: "zoom", a: 0,
       it: { place: "In cucina", action: "Assaggia il panettone",
         q: "Da quale città viene il panettone?", o: ["Milano", "Verona", "Torino", "Napoli"] },
       no: { place: "På kjøkkenet", action: "Smak på panettonen",
-        q: "Hvilken by kommer den italienske julekaken panettone fra?", o: ["Milano", "Verona", "Torino", "Napoli"] } },
+        q: "Hvilken by kommer den italienske julekaken panettone fra?", o: ["Milano", "Verona", "Torino", "Napoli"] },
+      en: { place: "In the kitchen", action: "Taste the panettone",
+        q: "Which city does panettone, the Italian Christmas cake, come from?", o: ["Milan", "Verona", "Turin", "Naples"] } },
     { theme: "kitchen", art: "pot", snow: false, enter: "zoom", a: 3,
       it: { place: "Ai fornelli", action: "Sbircia nella pentola",
         q: "Chi cantava «White Christmas» nel 1942?", o: ["Frank Sinatra", "Elvis Presley", "Dean Martin", "Bing Crosby"] },
       no: { place: "Ved komfyren", action: "Kikk i gryta",
-        q: "Hvem sang «White Christmas» i 1942?", o: ["Frank Sinatra", "Elvis Presley", "Dean Martin", "Bing Crosby"] } },
+        q: "Hvem sang «White Christmas» i 1942?", o: ["Frank Sinatra", "Elvis Presley", "Dean Martin", "Bing Crosby"] },
+      en: { place: "At the stove", action: "Peek into the pot",
+        q: "Who sang “White Christmas” in 1942?", o: ["Frank Sinatra", "Elvis Presley", "Dean Martin", "Bing Crosby"] } },
     { theme: "pine", art: "tree", snow: false, enter: "right", a: 1,
       it: { place: "Sotto l'albero", action: "Lascia il regalo",
         q: "Da quale paese viene la tradizione dell'albero di Natale in casa?", o: ["Inghilterra", "Germania", "Norvegia", "Stati Uniti"] },
       no: { place: "Under treet", action: "Legg gaven under treet",
-        q: "Hvilket land kommer tradisjonen med juletre inne i huset fra?", o: ["England", "Tyskland", "Norge", "USA"] } }
+        q: "Hvilket land kommer tradisjonen med juletre inne i huset fra?", o: ["England", "Tyskland", "Norge", "USA"] },
+      en: { place: "Under the tree", action: "Leave the present",
+        q: "Which country does the tradition of having a Christmas tree indoors come from?", o: ["England", "Germany", "Norway", "United States"] } }
   ];
   /* k: the picture on the result card (CARD_ART) and the colour of its frame. say: the line under the title. */
   var VERDICTS = [
-    { min: 10, k: "santa", it: "Babbo Natale in persona", no: "Julenissen selv",
-      say: { it: "Sai tutto del Natale. Le renne chiedono consiglio a te.", no: "Du kan alt om jul. Reinsdyrene spør deg om råd." } },
-    { min: 7, k: "deer", it: "Renna di prima fila", no: "Reinsdyr på første rad",
-      say: { it: "Tiri la slitta in prima fila. Ti manca solo il naso rosso.", no: "Du trekker sleden helt foran. Bare den røde nesen mangler." } },
-    { min: 4, k: "elf", it: "Elfo apprendista", no: "Hjelpenisse i lære",
-      say: { it: "Impacchetti con entusiasmo. Il fiocco verrà meglio l'anno prossimo.", no: "Du pakker inn med stor iver. Sløyfa blir finere neste år." } },
-    { min: 0, k: "grinch", it: "Grinch in via di guarigione", no: "Grinchen på bedringens vei",
-      say: { it: "Il cuore è già cresciuto di una taglia. Un'altra fetta di panettone e ci siamo.", no: "Hjertet har allerede vokst en størrelse. Én pepperkake til, så er du i mål." } }
+    { min: 10, k: "santa", it: "Babbo Natale in persona", no: "Julenissen selv", en: "Santa in person",
+      say: { it: "Sai tutto del Natale. Le renne chiedono consiglio a te.", no: "Du kan alt om jul. Reinsdyrene spør deg om råd.", en: "You know everything about Christmas. The reindeer come to you for advice." } },
+    { min: 7, k: "deer", it: "Renna di prima fila", no: "Reinsdyr på første rad", en: "Front-row reindeer",
+      say: { it: "Tiri la slitta in prima fila. Ti manca solo il naso rosso.", no: "Du trekker sleden helt foran. Bare den røde nesen mangler.", en: "You pull the sleigh right at the front. All you're missing is the red nose." } },
+    { min: 4, k: "elf", it: "Elfo apprendista", no: "Hjelpenisse i lære", en: "Apprentice elf",
+      say: { it: "Impacchetti con entusiasmo. Il fiocco verrà meglio l'anno prossimo.", no: "Du pakker inn med stor iver. Sløyfa blir finere neste år.", en: "You wrap with enthusiasm. The bow will look better next year." } },
+    { min: 0, k: "grinch", it: "Grinch in via di guarigione", no: "Grinchen på bedringens vei", en: "Grinch on the mend",
+      say: { it: "Il cuore è già cresciuto di una taglia. Un'altra fetta di panettone e ci siamo.", no: "Hjertet har allerede vokst en størrelse. Én pepperkake til, så er du i mål.", en: "Your heart has already grown a size. One more mince pie and you're there." } }
   ];
   function verdictFor(score) {
     var v = VERDICTS.filter(function (v) { return score >= v.min; })[0];
@@ -613,7 +633,7 @@ inner + '</svg>';
       '<path transform="translate(118 62)" d="M0 4 C0 -2 8 -2 8 3 C8 -2 16 -2 16 4 C16 10 8 13 8 16 C8 13 0 10 0 4Z" fill="#E2574C"/>'
   };
 
-  /* ---- Words on the page, in both languages ---- */
+  /* ---- Words on the page, in every language ---- */
   var TEXT = {
     it: { plain: 'Il Quizzone di Natale', html: 'it', lights: 'Punteggio',
       eve: 'Vigilia di Natale', intro: "Quest'anno i Babbi Natale sono Henrik e Fabrizio, e c'è un ultimo regalo da consegnare. Tu sei l'elfo/elfa che li aiuta.",
@@ -636,14 +656,37 @@ inner + '</svg>';
       sendTo: 'Send resultatet til Fabrizio for å komme med på listen:', at: ' på julequizen (',
       copy: 'Kopier', copied: 'Kopiert', selected: 'Markert: kopier det', toBoard: 'Se resultatlisten',
       seeResult: 'Se resultatet ditt', type: 'Juletype', myCard: 'Se kortet ditt igjen', by: 'Henrik og Fabrizio', points: 'Poeng', save: 'Last ned', board: 'Resultatliste', file: 'julequiz-kort',
-      myCards: 'Se kortene dine', back: 'Tilbake' }
+      myCards: 'Se kortene dine', back: 'Tilbake' },
+    en: { plain: 'The Big Christmas Quiz', html: 'en', lights: 'Score',
+      eve: 'Christmas Eve', intro: 'This year Henrik and Fabrizio are the Santas, and there is one last present to deliver. You are the elf helping them.',
+      namePh: 'Your name', go: 'Start', wait: 'One moment…',
+      taken: function (v) { return '“' + v + '” has already played. Everyone plays only once: if you are someone else, enter a different name.'; },
+      step: function (n, t) { return 'Stop ' + n + ' of ' + t + ' · '; }, stepMark: function (n, ok) { return 'Stop ' + n + ': ' + (ok ? 'right' : 'wrong'); },
+      right: 'Right: ', wrong: 'Wrong.', answerIs: 'The right answer: ', yay: 'Yay!', meh: 'Oops!', cheers: 'Cheers!',
+      endStory: 'Present delivered. Thank you so much for your help!', merry: 'Merry Christmas from Henrik and Fabrizio!',
+      sendTo: 'Send your result to Fabrizio to get on the scoreboard:', at: ' in the Christmas quiz (',
+      copy: 'Copy', copied: 'Copied', selected: 'Selected: now copy it', toBoard: 'See the scoreboard',
+      seeResult: 'See your result', type: 'Christmas type', myCard: 'See your card again', by: 'Henrik and Fabrizio', points: 'Score', save: 'Download', board: 'Scoreboard', file: 'christmas-quiz-card',
+      myCards: 'See your cards', back: 'Back' }
   };
+  // The languages, in the order the corner flag goes through them. label: what the flag says to switch to it.
+  var LANGS = [
+    { k: 'it', flag: '🇮🇹', name: 'Italiano', label: 'Passa all’italiano' },
+    { k: 'no', flag: '🇳🇴', name: 'Norsk', label: 'Bytt til norsk' },
+    { k: 'en', flag: '🇬🇧', name: 'English', label: 'Switch to English' }
+  ];
+  function nextLang() {
+    for (var k = 0; k < LANGS.length; k++) if (LANGS[k].k === lang) return LANGS[(k + 1) % LANGS.length];
+    return LANGS[0];
+  }
   var LANG_KEY = 'quizzone-lingua';
   var lang = (function () {
     var v = '';
     try { v = localStorage.getItem(LANG_KEY) || ''; } catch (e) {}
-    if (v === 'it' || v === 'no') return v;
-    return /^(nb|nn|no)\b/i.test(navigator.language || '') ? 'no' : 'it';
+    if (TEXT.hasOwnProperty(v)) return v;
+    // First visit: the phone's own language, and English for anyone who has neither Italian nor Norwegian.
+    var own = navigator.language || '';
+    return /^(nb|nn|no)\b/i.test(own) ? 'no' : /^it\b/i.test(own) ? 'it' : 'en';
   })();
   function tx() { return TEXT[lang]; }
   function setLang(v) {
@@ -654,9 +697,10 @@ inner + '</svg>';
     document.querySelector('h1').textContent = tx().plain;
     lights.setAttribute('aria-label', tx().lights);
     var flag = document.getElementById('flag');
-    flag.textContent = lang === 'it' ? '🇳🇴' : '🇮🇹';
-    flag.setAttribute('aria-label', lang === 'it' ? 'Bytt til norsk' : 'Passa all’italiano');
-    flag.title = flag.getAttribute('aria-label');
+    var to = nextLang();
+    flag.textContent = to.flag;
+    flag.setAttribute('aria-label', to.label);
+    flag.title = to.label;
   }
   var LETTERS = ["A", "B", "C", "D"];
   var TOTAL = STOPS.length;
@@ -793,15 +837,15 @@ inner + '</svg>';
     stage.textContent = '';
     var pick = el('div', 'langs');
     pick.setAttribute('role', 'group');
-    pick.setAttribute('aria-label', 'Lingua / Språk');
-    [['it', '🇮🇹', 'Italiano'], ['no', '🇳🇴', 'Norsk']].forEach(function (L) {
-      var b = el('button', 'ghost flagpick', L[1]);
-      b.type = 'button'; b.id = 'lang-' + L[0];
-      b.setAttribute('aria-label', L[2]); b.title = L[2];
-      b.setAttribute('aria-pressed', String(lang === L[0]));
+    pick.setAttribute('aria-label', 'Lingua / Språk / Language');
+    LANGS.forEach(function (L) {
+      var b = el('button', 'ghost flagpick', L.flag);
+      b.type = 'button'; b.id = 'lang-' + L.k;
+      b.setAttribute('aria-label', L.name); b.title = L.name;
+      b.setAttribute('aria-pressed', String(lang === L.k));
       b.addEventListener('click', function () {
-        if (lang === L[0]) return;
-        switchLang();
+        if (lang === L.k) return;
+        switchLang(L.k);
       });
       pick.appendChild(b);
     });
@@ -868,7 +912,7 @@ inner + '</svg>';
     wideShot(function () { ask(true); });
   }
 
-  // What is on screen, so the flag can redraw it in the other language: 'start', 'ask', 'answer', 'end' or 'card'.
+  // What is on screen, so the flag can redraw it in another language: 'start', 'ask', 'answer', 'end' or 'card'.
   var view = 'start', picked = -1, moving = false, ending = null;
 
   // stay: the picture is already on screen (the first page shows the first stop), so it is not drawn again.
@@ -1357,10 +1401,10 @@ inner + '</svg>';
     document.body.classList.add('answering');
   }
 
-  // The flag on the picture: the same screen, in the other language.
-  function switchLang() {
+  // The same screen, in another language.
+  function switchLang(to) {
     var focused = document.activeElement && document.activeElement.id;
-    setLang(lang === 'it' ? 'no' : 'it');
+    setLang(to);
     if (view === 'start') renderStart(document.getElementById('name') ? document.getElementById('name').value : '');
     else if (view === 'ask') renderAsk();
     else if (view === 'answer') renderAnswer();
@@ -1372,7 +1416,7 @@ inner + '</svg>';
     var back = focused && document.getElementById(focused);
     if (back) back.focus({ preventScroll: true });
   }
-  document.getElementById('flag').addEventListener('click', switchLang);
+  document.getElementById('flag').addEventListener('click', function () { switchLang(nextLang().k); });
 
   /* ---- Snow, for the stops that are outdoors ---- */
   (function () {
@@ -1423,7 +1467,7 @@ inner + '</svg>';
       wrap.className = 'cardpage';
       // every card there is: one of each of the four types
       VERDICTS.forEach(function (v) {
-        wrap.appendChild(cardFor(lang === 'it' ? 'Nonna Maria' : 'Bestefar Olav', v.min));
+        wrap.appendChild(cardFor({ it: 'Nonna Maria', no: 'Bestefar Olav', en: 'Grandma Mary' }[lang], v.min));
       });
       // and one with the longest name a player can type: 24 letters
       wrap.appendChild(cardFor('Massimiliano Alessandro X'.slice(0, 24), 8));

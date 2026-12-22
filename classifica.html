@@ -93,27 +93,45 @@
   var CFG = window.QUIZZONE || {};
   var URL_ = String(CFG.sheetUrl || '');
   var TOTAL = 10, EVERY = 15000;
-  /* Italian (it) or Norwegian (no): the same choice the quiz saved on this phone, switched with the flag. */
+  /* Italian (it), Norwegian (no) or English (en): the same choice the quiz saved on this phone, switched with the flag. */
   var TEXT = {
     it: { html: 'it', locale: 'it-IT', tab: 'Classifica · Il Quizzone di Natale',
       verdicts: [[10, 'Babbo Natale in persona'], [7, 'Renna di prima fila'], [4, 'Elfo apprendista'], [0, 'Grinch in via di guarigione']],
       back: 'Torna al quiz', players: 'Giocatori', avg: 'Media', perfect: 'Dieci su dieci', noName: 'Senza nome',
       loading: 'Carico la classifica…', empty: 'Ancora nessun risultato. Il primo elfo è in viaggio.',
       noSheet: 'Manca l’indirizzo del foglio in config.js.', updated: 'Aggiornata alle ', auto: ' · si aggiorna da sola',
-      offline: 'Non riesco a raggiungere il foglio. Riprovo tra poco.', flag: '🇳🇴', flagLabel: 'Bytt til norsk' },
+      offline: 'Non riesco a raggiungere il foglio. Riprovo tra poco.' },
     no: { html: 'nb', locale: 'nb-NO', tab: 'Resultatliste · Den store julequizen',
       verdicts: [[10, 'Julenissen selv'], [7, 'Reinsdyr på første rad'], [4, 'Hjelpenisse i lære'], [0, 'Grinchen på bedringens vei']],
       back: 'Tilbake til quizen', players: 'Spillere', avg: 'Snitt', perfect: 'Ti av ti', noName: 'Uten navn',
       loading: 'Henter resultatlisten …', empty: 'Ingen resultater ennå. Den første hjelpenissen er på vei.',
       noSheet: 'Adressen til regnearket mangler i config.js.', updated: 'Oppdatert ', auto: ' · oppdateres av seg selv',
-      offline: 'Får ikke kontakt med regnearket. Prøver igjen snart.', flag: '🇮🇹', flagLabel: 'Passa all’italiano' }
+      offline: 'Får ikke kontakt med regnearket. Prøver igjen snart.' },
+    en: { html: 'en', locale: 'en-GB', tab: 'Scoreboard · The Big Christmas Quiz',
+      verdicts: [[10, 'Santa in person'], [7, 'Front-row reindeer'], [4, 'Apprentice elf'], [0, 'Grinch on the mend']],
+      back: 'Back to the quiz', players: 'Players', avg: 'Average', perfect: 'Ten out of ten', noName: 'No name',
+      loading: 'Loading the scoreboard…', empty: 'No results yet. The first elf is on the way.',
+      noSheet: 'The sheet address is missing in config.js.', updated: 'Updated at ', auto: ' · refreshes by itself',
+      offline: 'Can’t reach the sheet. Trying again soon.' }
   };
+  // The languages, in the order the corner flag goes through them. label: what the flag says to switch to it.
+  var LANGS = [
+    { k: 'it', flag: '🇮🇹', name: 'Italiano', label: 'Passa all’italiano' },
+    { k: 'no', flag: '🇳🇴', name: 'Norsk', label: 'Bytt til norsk' },
+    { k: 'en', flag: '🇬🇧', name: 'English', label: 'Switch to English' }
+  ];
+  function nextLang() {
+    for (var k = 0; k < LANGS.length; k++) if (LANGS[k].k === lang) return LANGS[(k + 1) % LANGS.length];
+    return LANGS[0];
+  }
   var LANG_KEY = 'quizzone-lingua';
   var lang = (function () {
     var v = '';
     try { v = localStorage.getItem(LANG_KEY) || ''; } catch (e) {}
-    if (v === 'it' || v === 'no') return v;
-    return /^(nb|nn|no)\b/i.test(navigator.language || '') ? 'no' : 'it';
+    if (TEXT.hasOwnProperty(v)) return v;
+    // First visit: the phone's own language, and English for anyone who has neither Italian nor Norwegian.
+    var own = navigator.language || '';
+    return /^(nb|nn|no)\b/i.test(own) ? 'no' : /^it\b/i.test(own) ? 'it' : 'en';
   })();
   function T() { return TEXT[lang]; }
   function title(s) { var V = T().verdicts; for (var k = 0; k < V.length; k++) if (s >= V[k][0]) return V[k][1]; return ''; }
@@ -131,9 +149,10 @@
     document.documentElement.lang = t.html;
     document.title = t.tab;
     document.getElementById('title').textContent = t.tab;
-    flag.textContent = t.flag;
-    flag.setAttribute('aria-label', t.flagLabel);
-    flag.title = t.flagLabel;
+    var to = nextLang();
+    flag.textContent = to.flag;
+    flag.setAttribute('aria-label', to.label);
+    flag.title = to.label;
     document.getElementById('back').setAttribute('aria-label', t.back);
     document.getElementById('back').title = t.back;
     if (lastRows) { if (repaint) paint(lastRows, true); }
@@ -142,14 +161,14 @@
     else if (lastTime) note.textContent = t.updated + lastTime.toLocaleTimeString(t.locale, { hour: '2-digit', minute: '2-digit' }) + t.auto;
   }
   flag.addEventListener('click', function () {
-    lang = lang === 'it' ? 'no' : 'it';
+    lang = nextLang().k;
     try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
     words(true);
   });
 
   function key(r) { return r.name + '|' + r.score; }
 
-  // again: the same rows redrawn in the other language, so nothing glows as new.
+  // again: the same rows redrawn in another language, so nothing glows as new.
   function paint(raw, again) {
     lastRows = raw;
     var t = T();
@@ -161,7 +180,7 @@
     stats.textContent = '';
     if (rows.length) {
       var avg = rows.reduce(function (a, r) { return a + r.score; }, 0) / rows.length;
-      [[t.players, rows.length], [t.avg, avg.toFixed(1).replace('.', ',') + '/' + TOTAL], [t.perfect, rows.filter(function (r) { return r.score === TOTAL; }).length]]
+      [[t.players, rows.length], [t.avg, avg.toFixed(1).replace('.', lang === 'en' ? '.' : ',') + '/' + TOTAL], [t.perfect, rows.filter(function (r) { return r.score === TOTAL; }).length]]
         .forEach(function (p) { var s = el('span', null, p[0] + ' '); s.appendChild(el('b', null, String(p[1]))); stats.appendChild(s); });
     }
 
