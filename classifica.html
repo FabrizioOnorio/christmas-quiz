@@ -35,8 +35,13 @@
   /* One row on top: the way back to the quiz, the numbers, and the language flag on the right. The page name is only read aloud. */
   header { display: flex; align-items: center; gap: 12px; min-height: 40px; }
   .sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .flag { margin-left: auto; flex: 0 0 auto; appearance: none; font: inherit; font-size: 1.5rem; line-height: 1; cursor: pointer; background: transparent; border: 1.5px solid var(--ground-3); border-radius: 8px; padding: 6px 8px; }
-  .flag:focus-visible, .back:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .flag { position: relative; margin-left: auto; flex: 0 0 auto; display: flex; align-items: center; gap: .4em; font-size: 1.5rem; line-height: 1; background: transparent; border: 1.5px solid var(--ground-3); border-radius: 8px; padding: 6px 8px; }
+  .back:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .flag:has(:focus-visible) { outline: 2px solid var(--gold); outline-offset: 2px; }
+  /* The real list lies, invisible, over the flag: closed it is only the flag, open it has the full names. */
+  .flag select { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; font-size: 16px; cursor: pointer; }
+  .flag option { color: #111; background: #fff; }
+  .flag::after { content: ""; width: .4em; height: .4em; margin-top: -.2em; border: solid var(--cream); border-width: 0 2px 2px 0; transform: rotate(45deg); }
   .back { flex: 0 0 auto; display: flex; align-items: center; gap: .4em; color: var(--cream); text-decoration: none; font-size: .95rem; font-weight: 600; border: 1.5px solid var(--ground-3); border-radius: 8px; padding: 8px 12px; }
   .stats { display: flex; gap: 4px 22px; flex-wrap: wrap; margin: 0; color: var(--soft); font-size: .95rem; }
   .stats b { color: var(--cream); font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -82,7 +87,7 @@
     <h1 class="sr" id="title">Classifica · Il Quizzone di Natale</h1>
     <a class="back" id="back" href="./">← Quiz</a>
     <p class="stats" id="stats"></p>
-    <button class="flag" id="flag" type="button"></button>
+    <div class="flag" id="flag"><span id="flagnow" aria-hidden="true"></span><select id="lang" aria-label="Lingua / Språk / Language"></select></div>
   </header>
   <ol class="rank" id="rank" hidden></ol>
   <p class="msg" id="msg">Carico la classifica…</p>
@@ -95,7 +100,7 @@
   var CFG = window.QUIZZONE || {};
   var URL_ = String(CFG.sheetUrl || '');
   var TOTAL = 10, EVERY = 15000;
-  /* Italian (it), Norwegian (no) or English (en): the same choice the quiz saved on this phone, switched with the flag. */
+  /* Italian (it), Norwegian (no) or English (en): the same choice the quiz saved on this phone, switched with the list under the flag. */
   var TEXT = {
     it: { html: 'it', locale: 'it-IT', tab: 'Classifica · Il Quizzone di Natale',
       verdicts: [[10, 'Babbo Natale in persona'], [7, 'Renna di prima fila'], [4, 'Elfo apprendista'], [0, 'Grinch in via di guarigione']],
@@ -116,16 +121,12 @@
       noSheet: 'The sheet address is missing in config.js.', updated: 'Updated at ', auto: ' · refreshes by itself',
       offline: 'Can’t reach the sheet. Trying again soon.' }
   };
-  // The languages, in the order the corner flag goes through them. label: what the flag says to switch to it.
+  // The languages, in the order the lists show them.
   var LANGS = [
-    { k: 'it', flag: '🇮🇹', name: 'Italiano', label: 'Passa all’italiano' },
-    { k: 'no', flag: '🇳🇴', name: 'Norsk', label: 'Bytt til norsk' },
-    { k: 'en', flag: '🇬🇧', name: 'English', label: 'Switch to English' }
+    { k: 'it', flag: '🇮🇹', name: 'Italiano' },
+    { k: 'no', flag: '🇳🇴', name: 'Norsk' },
+    { k: 'en', flag: '🇬🇧', name: 'English' }
   ];
-  function nextLang() {
-    for (var k = 0; k < LANGS.length; k++) if (LANGS[k].k === lang) return LANGS[(k + 1) % LANGS.length];
-    return LANGS[0];
-  }
   var LANG_KEY = 'quizzone-lingua';
   var lang = (function () {
     var v = '';
@@ -142,7 +143,12 @@
   var rank = document.getElementById('rank');
   var msg = document.getElementById('msg'), note = document.getElementById('note'), stats = document.getElementById('stats');
   var seen = null, lastRows = null, lastTime = null, state = 'loading';
-  var flag = document.getElementById('flag');
+  var langSel = document.getElementById('lang');
+  LANGS.forEach(function (L) {
+    var o = el('option', null, L.flag + ' ' + L.name);
+    o.value = L.k;
+    langSel.appendChild(o);
+  });
 
   // Every fixed word on the page, in the current language; the rows are redrawn from the last data.
   // repaint: redraw the rows too (after a language switch; a fresh load has just drawn them).
@@ -151,10 +157,8 @@
     document.documentElement.lang = t.html;
     document.title = t.tab;
     document.getElementById('title').textContent = t.tab;
-    var to = nextLang();
-    flag.textContent = to.flag;
-    flag.setAttribute('aria-label', to.label);
-    flag.title = to.label;
+    document.getElementById('flagnow').textContent = LANGS.filter(function (L) { return L.k === lang; })[0].flag;
+    langSel.value = lang;
     document.getElementById('back').setAttribute('aria-label', t.back);
     document.getElementById('back').title = t.back;
     if (lastRows) { if (repaint) paint(lastRows, true); }
@@ -162,8 +166,8 @@
     if (state === 'offline') note.textContent = t.offline;
     else if (lastTime) note.textContent = t.updated + lastTime.toLocaleTimeString(t.locale, { hour: '2-digit', minute: '2-digit' }) + t.auto;
   }
-  flag.addEventListener('click', function () {
-    lang = nextLang().k;
+  langSel.addEventListener('change', function () {
+    lang = langSel.value;
     try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
     words(true);
   });

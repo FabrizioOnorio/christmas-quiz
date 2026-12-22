@@ -54,8 +54,12 @@
   /* The page name is only read aloud: on screen the room goes to the picture and the question. */
   .sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* The language flag sits on the corner of the picture, so it takes no room of its own. */
-  .flag { position: absolute; z-index: 2; top: 8px; right: 8px; appearance: none; font: inherit; font-size: 1.25rem; line-height: 1; cursor: pointer; background: rgba(0, 0, 0, .4); border: 1.5px solid rgba(244, 240, 230, .3); border-radius: 8px; padding: 5px 7px; }
-  .flag:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .flag { position: absolute; z-index: 2; top: 8px; right: 8px; display: flex; align-items: center; gap: .4em; font-size: 1.25rem; line-height: 1; background: rgba(0, 0, 0, .4); border: 1.5px solid rgba(244, 240, 230, .3); border-radius: 8px; padding: 5px 7px; }
+  .flag:has(:focus-visible) { outline: 2px solid var(--gold); outline-offset: 2px; }
+  /* The real list lies, invisible, over the flag: closed it is only the flag, open it has the full names. */
+  .flag select { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; font-size: 16px; cursor: pointer; }
+  .flag option { color: #111; background: #fff; }
+  .flag::after { content: ""; width: .4em; height: .4em; margin-top: -.2em; border: solid var(--cream); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 
   .lights { display: flex; justify-content: space-between; align-items: flex-start; border-top: 2px solid var(--wire); padding: 0 4px; margin: 0; list-style: none; }
   .lights li { width: 16px; height: 22px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; margin-top: 5px; position: relative; background: var(--ground-3); background: color-mix(in srgb, var(--gold) 50%, var(--ground)); } /* not reached yet: a dim warm bulb */
@@ -274,7 +278,7 @@
     <ol class="lights" id="lights" aria-label="Punteggio"></ol>
   </header>
   <div id="scene">
-    <button class="flag" id="flag" type="button"></button>
+    <div class="flag" id="flag"><span id="flagnow" aria-hidden="true"></span><select id="lang" aria-label="Lingua / Språk / Language"></select></div>
     <div class="art" id="art"></div>
     <main id="stage" aria-live="polite"></main>
   </div>
@@ -669,16 +673,12 @@ inner + '</svg>';
       seeResult: 'See your result', type: 'Christmas type', myCard: 'See your card again', by: 'Henrik and Fabrizio', points: 'Score', save: 'Download', board: 'Scoreboard', file: 'christmas-quiz-card',
       myCards: 'See your cards', back: 'Back' }
   };
-  // The languages, in the order the corner flag goes through them. label: what the flag says to switch to it.
+  // The languages, in the order the lists show them.
   var LANGS = [
-    { k: 'it', flag: '🇮🇹', name: 'Italiano', label: 'Passa all’italiano' },
-    { k: 'no', flag: '🇳🇴', name: 'Norsk', label: 'Bytt til norsk' },
-    { k: 'en', flag: '🇬🇧', name: 'English', label: 'Switch to English' }
+    { k: 'it', flag: '🇮🇹', name: 'Italiano' },
+    { k: 'no', flag: '🇳🇴', name: 'Norsk' },
+    { k: 'en', flag: '🇬🇧', name: 'English' }
   ];
-  function nextLang() {
-    for (var k = 0; k < LANGS.length; k++) if (LANGS[k].k === lang) return LANGS[(k + 1) % LANGS.length];
-    return LANGS[0];
-  }
   var LANG_KEY = 'quizzone-lingua';
   var lang = (function () {
     var v = '';
@@ -688,6 +688,12 @@ inner + '</svg>';
     var own = navigator.language || '';
     return /^(nb|nn|no)\b/i.test(own) ? 'no' : /^it\b/i.test(own) ? 'it' : 'en';
   })();
+  var langSel = document.getElementById('lang');
+  LANGS.forEach(function (L) {
+    var o = el('option', null, L.flag + ' ' + L.name);
+    o.value = L.k;
+    langSel.appendChild(o);
+  });
   function tx() { return TEXT[lang]; }
   function setLang(v) {
     lang = v;
@@ -696,11 +702,8 @@ inner + '</svg>';
     document.title = tx().plain;
     document.querySelector('h1').textContent = tx().plain;
     lights.setAttribute('aria-label', tx().lights);
-    var flag = document.getElementById('flag');
-    var to = nextLang();
-    flag.textContent = to.flag;
-    flag.setAttribute('aria-label', to.label);
-    flag.title = to.label;
+    document.getElementById('flagnow').textContent = LANGS.filter(function (L) { return L.k === v; })[0].flag;
+    langSel.value = v;
   }
   var LETTERS = ["A", "B", "C", "D"];
   var TOTAL = STOPS.length;
@@ -931,7 +934,7 @@ inner + '</svg>';
   var WIDE = window.matchMedia && window.matchMedia('(min-width: 900px) and (orientation: landscape)');
   // A keyboard or a remote with numbers: 1 to 4, or A to D, answers the question.
   document.addEventListener('keydown', function (e) {
-    if (view !== 'ask' || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (view !== 'ask' || e.target === langSel || e.metaKey || e.ctrlKey || e.altKey) return;
     var n = '1234'.indexOf(e.key);
     if (n < 0) n = 'abcd'.indexOf(String(e.key).toLowerCase());
     if (n >= 0 && n < quizAt(i).o.length && e.key.length === 1) { e.preventDefault(); answer(n); }
@@ -1416,7 +1419,7 @@ inner + '</svg>';
     var back = focused && document.getElementById(focused);
     if (back) back.focus({ preventScroll: true });
   }
-  document.getElementById('flag').addEventListener('click', function () { switchLang(nextLang().k); });
+  langSel.addEventListener('change', function () { switchLang(this.value); });
 
   /* ---- Snow, for the stops that are outdoors ---- */
   (function () {
