@@ -6,6 +6,7 @@ A static Christmas quiz for GitHub Pages, with a Google Sheet as the scoreboard.
 |---|---|
 | `index.html` | The quiz. Send this link to the family. |
 | `classifica.html` | The live scoreboard: one row per player, best score first, with the same place for the same score, auto-refresh every 15 s. Good on a phone or on the TV. |
+| `admin.html` | The private page, for a phone: blur, rename or delete a player. Asks for a password that only the sheet's script knows. |
 | `share.png` | The picture chat apps show when the link is sent (with the English title in the `og:` tags of both pages). |
 | `config.js` | The only file to edit: the sheet URL, and whether the last page links to the scoreboard. |
 | `Code.gs` | The Apps Script that sits on the Google Sheet. Not served by Pages; it lives in Google. |
@@ -20,12 +21,13 @@ A static Christmas quiz for GitHub Pages, with a Google Sheet as the scoreboard.
    - Who has access: **Anyone**
 4. Approve the permissions. Thanks to `@OnlyCurrentDoc`, it only asks for this one spreadsheet.
 5. Copy the **Web app URL** (ends in `/exec`).
+6. For `admin.html`: **Project Settings → Script Properties → Add script property**, `ADMIN_PASSWORD`, at least 12 characters. Keep it out of every file here: the site is public.
 
 The script creates a tab called `Punteggi` on the first score.
 
 ### 2. The site
 1. Paste the URL into `config.js` → `sheetUrl`.
-2. Push the five files to a GitHub repo, then **Settings → Pages → Deploy from branch → main / root**.
+2. Push the files to a GitHub repo, then **Settings → Pages → Deploy from branch → main / root**.
 3. Quiz: `https://<you>.github.io/<repo>/` · Scoreboard: `https://<you>.github.io/<repo>/classifica.html`
 
 ## Good to know
@@ -38,7 +40,7 @@ The script creates a tab called `Punteggi` on the first score.
 - The phone keeps the card of every game it finished (one per name). With more than one, the button on the first page opens the whole collection, where each card has its own «Scarica» button, and a tap on a card opens it on its own. `?nuovo` empties the collection too.
 - One row per name: a name that has played never gets a second score. The same phone can play again under another name, and that is a new row.
 - Names are capped at 24 characters, scores must be 0–10, and the script stops accepting new players after 200 rows.
-- To remove a player, delete their row in the sheet.
+- To fix a bad name, open `admin.html`. **Blur** hides the name on the scoreboard (the script doesn't send it at all) and keeps the score and the name taken; **Rename** and **Delete** free the old name. Deleting or editing the row in the sheet works too.
 - **Changed `Code.gs`?** Deploy → Manage deployments → edit → Version: *New version*. Otherwise the old code keeps running.
 - **To shut it off:** Manage deployments → Archive. The URL stops working at once.
 - Anyone with the link can read the ranking (names and scores) and could send a fake score. Nothing else is reachable.

@@ -46,6 +46,8 @@
   .rank .pos { flex: 0 0 1.8em; color: var(--soft); font-variant-numeric: tabular-nums; }
   .rank .who { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; display: flex; flex-direction: column; }
   .rank .who b { font-weight: 600; }
+  /* A name hidden from admin.html: made-up letters behind the blur, the real name is never sent here. */
+  .rank .who b.blur { filter: blur(6px); user-select: none; -webkit-user-select: none; }
   .rank .who i { font-style: normal; font-size: .9rem; color: var(--soft); }
   .rank .pts { flex: none; font-family: var(--display); font-weight: 700; font-size: 1.5rem; line-height: 1; color: var(--cream); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .rank .pts small { font-size: .6em; color: var(--soft); }
@@ -97,19 +99,19 @@
   var TEXT = {
     it: { html: 'it', locale: 'it-IT', tab: 'Classifica · Il Quizzone di Natale',
       verdicts: [[10, 'Babbo Natale in persona'], [7, 'Renna di prima fila'], [4, 'Elfo apprendista'], [0, 'Grinch in via di guarigione']],
-      back: 'Torna al quiz', players: 'Giocatori', avg: 'Media', perfect: 'Dieci su dieci', noName: 'Senza nome',
+      back: 'Torna al quiz', players: 'Giocatori', avg: 'Media', perfect: 'Dieci su dieci', noName: 'Senza nome', hiddenName: 'Nome nascosto',
       loading: 'Carico la classifica…', empty: 'Ancora nessun risultato. Il primo elfo è in viaggio.',
       noSheet: 'Manca l’indirizzo del foglio in config.js.', updated: 'Aggiornata alle ', auto: ' · si aggiorna da sola',
       offline: 'Non riesco a raggiungere il foglio. Riprovo tra poco.' },
     no: { html: 'nb', locale: 'nb-NO', tab: 'Resultatliste · Den store julequizen',
       verdicts: [[10, 'Julenissen selv'], [7, 'Reinsdyr på første rad'], [4, 'Hjelpenisse i lære'], [0, 'Grinchen på bedringens vei']],
-      back: 'Tilbake til quizen', players: 'Spillere', avg: 'Snitt', perfect: 'Ti av ti', noName: 'Uten navn',
+      back: 'Tilbake til quizen', players: 'Spillere', avg: 'Snitt', perfect: 'Ti av ti', noName: 'Uten navn', hiddenName: 'Skjult navn',
       loading: 'Henter resultatlisten …', empty: 'Ingen resultater ennå. Den første hjelpenissen er på vei.',
       noSheet: 'Adressen til regnearket mangler i config.js.', updated: 'Oppdatert ', auto: ' · oppdateres av seg selv',
       offline: 'Får ikke kontakt med regnearket. Prøver igjen snart.' },
     en: { html: 'en', locale: 'en-GB', tab: 'Scoreboard · The Big Christmas Quiz',
       verdicts: [[10, 'Santa in person'], [7, 'Front-row reindeer'], [4, 'Apprentice elf'], [0, 'Grinch on the mend']],
-      back: 'Back to the quiz', players: 'Players', avg: 'Average', perfect: 'Ten out of ten', noName: 'No name',
+      back: 'Back to the quiz', players: 'Players', avg: 'Average', perfect: 'Ten out of ten', noName: 'No name', hiddenName: 'Hidden name',
       loading: 'Loading the scoreboard…', empty: 'No results yet. The first elf is on the way.',
       noSheet: 'The sheet address is missing in config.js.', updated: 'Updated at ', auto: ' · refreshes by itself',
       offline: 'Can’t reach the sheet. Trying again soon.' }
@@ -172,9 +174,9 @@
   function paint(raw, again) {
     lastRows = raw;
     var t = T();
-    var rows = raw.map(function (r) { return { name: String(r.name || t.noName).slice(0, 40), score: Math.max(0, Math.min(TOTAL, Number(r.score) || 0)) }; });
+    var rows = raw.map(function (r) { return { hidden: r.hidden === true, name: r.hidden === true ? '' : String(r.name || t.noName).slice(0, 40), score: Math.max(0, Math.min(TOTAL, Number(r.score) || 0)) }; });
     var fresh = {};
-    if (seen && !again) rows.forEach(function (r) { if (!seen[key(r)]) fresh[key(r)] = 1; });
+    if (seen && !again) rows.forEach(function (r) { if (!r.hidden && !seen[key(r)]) fresh[key(r)] = 1; });
     seen = {}; rows.forEach(function (r) { seen[key(r)] = 1; });
 
     stats.textContent = '';
@@ -196,7 +198,12 @@
       var li = el('li', (r.score === TOTAL ? 'top' : '') + (fresh[key(r)] ? ' new' : ''));
       li.appendChild(el('span', 'pos', place + '.'));
       var who = el('span', 'who');
-      who.appendChild(el('b', null, r.name));
+      if (r.hidden) {
+        var b = el('b', 'blur', 'Xmas Player');
+        b.setAttribute('aria-hidden', 'true');
+        who.appendChild(b);
+        who.appendChild(el('span', 'sr', t.hiddenName));
+      } else who.appendChild(el('b', null, r.name));
       who.appendChild(el('i', null, title(r.score)));
       li.appendChild(who);
       var pts = el('span', 'pts', String(r.score));

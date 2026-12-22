@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Quiz names</title>
+<style>
+  /* The private page: blur, rename or delete a player. The password is checked by the script on the sheet, never here. */
+  :root { color-scheme: dark; --ground: #0F1E33; --ground-2: #1A2F4C; --line: #2E4A70; --cream: #F4F0E6; --soft: #C3CCC7; --gold: #EBCB7C; --red: #FF8A80; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ground); color: var(--cream); font: 17px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: calc(24px + env(safe-area-inset-top, 0px)) 16px calc(40px + env(safe-area-inset-bottom, 0px)); }
+  [hidden] { display: none !important; }
+  h1 { font-size: 1.4rem; margin: 0; }
+  header { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+  header h1 { margin-right: auto; }
+  button, input { font: inherit; border-radius: 8px; min-height: 44px; }
+  button { cursor: pointer; color: var(--cream); background: transparent; border: 1.5px solid var(--line); padding: 6px 14px; }
+  button.main { background: var(--gold); border-color: var(--gold); color: #1B1608; font-weight: 600; }
+  button.del { color: var(--red); }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  input { flex: 1 1 160px; min-width: 0; color: var(--cream); background: var(--ground-2); border: 1.5px solid var(--line); padding: 6px 12px; }
+  form, .acts { display: flex; flex-wrap: wrap; gap: 8px; }
+  #msg { min-height: 1.5em; margin: 12px 0; color: var(--gold); }
+  ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  li { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .top { display: flex; gap: 12px; align-items: baseline; margin-bottom: 8px; }
+  .top b { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  .tag { color: var(--gold); font-size: .85rem; }
+  .pts { color: var(--soft); white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Quiz names</h1>
+    <button type="button" id="reload" hidden>Refresh</button>
+    <button type="button" id="out" hidden>Log out</button>
+  </header>
+  <form id="login" hidden>
+    <input type="password" id="pw" autocomplete="current-password" placeholder="Password" aria-label="Password">
+    <button class="main" type="submit">Open</button>
+  </form>
+  <p id="msg" role="status"></p>
+  <ul id="list" hidden></ul>
+</main>
+<script src="config.js"></script>
+<script>
+(function () {
+  var URL_ = String((window.QUIZZONE || {}).sheetUrl || '');
+  var PW_KEY = 'quizzone-admin';
+  var ERRORS = {
+    password: 'Wrong password.',
+    setup: 'No password on the sheet yet: set ADMIN_PASSWORD (at least 12 characters) in the script’s properties.',
+    changed: 'The sheet changed in the meantime, so nothing was done. Here is the new list: try again.',
+    taken: 'Another player already has that name.',
+    empty: 'Type a name first.',
+    old: 'The sheet still runs the old script: paste the new Code.gs and deploy a new version.',
+    offline: 'No clear answer from the sheet. Tap Refresh to see how things stand.',
+    failed: 'That didn’t work. Try again.'
+  };
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function button(text, cls, act) { var b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', act); return b; }
+  function say(t) { $('msg').textContent = t; }
+
+  var pw = '', busy = false;
+  try { pw = localStorage.getItem(PW_KEY) || ''; } catch (e) {}
+
+  function lock(on) {
+    busy = on;
+    Array.prototype.forEach.call(document.querySelectorAll('button'), function (b) { b.disabled = on; });
+  }
+  function askPassword() {
+    $('login').hidden = false; $('list').hidden = $('reload').hidden = $('out').hidden = true;
+    $('list').textContent = '';
+    $('pw').value = ''; $('pw').focus();
+  }
+  function forget() { pw = ''; try { localStorage.removeItem(PW_KEY); } catch (e) {} askPassword(); }
+
+  // One request at a time. done: what to say when it worked.
+  async function send(body, done) {
+    if (busy) return;
+    lock(true); say('One moment…');
+    var x;
+    try {
+      body.password = pw;
+      // plain text, in the body: the password never ends up in an address
+      var r = await fetch(URL_, { method: 'POST', body: JSON.stringify(body) });
+      x = await r.json();
+    } catch (e) { x = { ok: false, error: 'offline' }; }
+    lock(false);
+    if (x.ok) {
+      try { localStorage.setItem(PW_KEY, pw); } catch (e) {}
+      $('login').hidden = true; $('reload').hidden = $('out').hidden = false;
+    }
+    if (x.rows) draw(x.rows);
+    if (x.error === 'password') forget();
+    say(x.ok ? done || '' : ERRORS[x.error || 'old'] || ERRORS.failed);
+  }
+
+  function draw(rows) {
+    var list = $('list');
+    list.textContent = ''; list.hidden = false;
+    if (!rows.length) list.appendChild(el('li', null, 'No players yet.'));
+    // the newest player first: that is most likely the one to fix
+    rows.slice().reverse().forEach(function (p) {
+      var li = el('li'), top = el('div', 'top'), acts = el('div', 'acts');
+      top.appendChild(el('b', null, p.name));
+      if (p.hidden) top.appendChild(el('span', 'tag', 'Blurred'));
+      top.appendChild(el('span', 'pts', p.score + '/10'));
+      function act(what, extra, done) { send(Object.assign({ admin: what, row: p.row, name: p.name }, extra), done); }
+      acts.appendChild(button(p.hidden ? 'Unblur' : 'Blur', '', function () {
+        act(p.hidden ? 'show' : 'hide', {}, p.name + (p.hidden ? ' shows again.' : ' is blurred.'));
+      }));
+      acts.appendChild(button('Rename', '', function () { acts.hidden = true; form.hidden = false; input.value = p.name; input.focus(); input.select(); }));
+      acts.appendChild(button('Delete', 'del', function () {
+        if (confirm('Delete ' + p.name + ' and the score? This can’t be undone here.')) act('delete', {}, p.name + ' is deleted.');
+      }));
+      var form = el('form'), input = el('input');
+      form.hidden = true; input.maxLength = 24; input.autocomplete = 'off'; input.setAttribute('aria-label', 'New name for ' + p.name);
+      var ok = el('button', 'main', 'Save'); ok.type = 'submit';
+      form.appendChild(input); form.appendChild(ok);
+      form.appendChild(button('Cancel', '', function () { form.hidden = true; acts.hidden = false; }));
+      form.addEventListener('submit', function (e) { e.preventDefault(); var to = input.value.trim(); act('rename', { to: to }, p.name + ' is now ' + to + '.'); });
+      li.appendChild(top); li.appendChild(acts); li.appendChild(form);
+      list.appendChild(li);
+    });
+  }
+
+  $('login').addEventListener('submit', function (e) { e.preventDefault(); if (busy || !$('pw').value) return; pw = $('pw').value; send({ admin: 'list' }); });
+  $('reload').addEventListener('click', function () { send({ admin: 'list' }); });
+  $('out').addEventListener('click', function () { forget(); say(''); });
+  if (pw) { $('reload').hidden = $('out').hidden = false; send({ admin: 'list' }); } else askPassword();
+})();
+</script>
+</body>
+</html>
